@@ -340,6 +340,63 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
             assert.ok(responseBody?.message.includes("past"));
             assert.strictEqual(nextCalled, false);
         });
+
+        it("rejects post upload with more than 1 video file (Render 512MB RAM OOM guardrail)", () => {
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const req: any = {
+                body: {
+                    content: "Test video post",
+                    platforms: ["twitter"],
+                    scheduledFor: new Date().toISOString()
+                },
+                files: [
+                    { originalname: "video1.mp4", mimetype: "video/mp4", size: 5 * 1024 * 1024 },
+                    { originalname: "video2.mp4", mimetype: "video/mp4", size: 5 * 1024 * 1024 }
+                ]
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+            let nextCalled = false;
+            postValidationMiddleware(req, res, () => { nextCalled = true; });
+
+            assert.strictEqual(statusCode, 400);
+            assert.strictEqual(responseBody?.message, "A maximum of 1 video may be uploaded per post.");
+            assert.strictEqual(nextCalled, false);
+        });
+
+        it("rejects post image upload exceeding 10MB memory safety limit", () => {
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const req: any = {
+                body: {
+                    content: "Test large image post",
+                    platforms: ["twitter"],
+                    scheduledFor: new Date().toISOString()
+                },
+                files: [
+                    { originalname: "giant_image.png", mimetype: "image/png", size: 15 * 1024 * 1024 }
+                ]
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+            let nextCalled = false;
+            postValidationMiddleware(req, res, () => { nextCalled = true; });
+
+            assert.strictEqual(statusCode, 400);
+            assert.ok(responseBody?.message.includes("exceeds the 10MB limit"));
+            assert.strictEqual(nextCalled, false);
+        });
     });
 
     describe("CORS & Cross-Origin Security Configuration", () => {

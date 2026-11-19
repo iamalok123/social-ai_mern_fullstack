@@ -24,7 +24,7 @@ postRouter.delete('/:id', protect, deletePost);
 postRouter.post('/:id/youtube/edit', protect, editYoutubePostDescription);
 postRouter.get('/generations', protect, getGenerations);
 postRouter.delete('/generations/:id', protect, deleteGeneration);
-postRouter.post('/', protect, upload.array("media", 20), postValidationMiddleware, schedulePost);
+postRouter.post('/', protect, upload.array("media", 10), postValidationMiddleware, schedulePost);
 postRouter.post('/generate', protect, generatePost);
 
 export default postRouter;

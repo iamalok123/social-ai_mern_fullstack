@@ -1,9 +1,9 @@
 import dns from "node:dns";
 import mongoose from "mongoose";
 
-// Set custom DNS servers on Windows/development to fix querySrv ECONNREFUSED issues on Windows ISP DNS
+// Guard DNS server overriding so it only executes when not in production or when explicitly enabled via an environment flag
 try {
-    if (process.platform === "win32" || process.env.OVERRIDE_DNS === "true") {
+    if (process.env.NODE_ENV !== "production" || process.env.OVERRIDE_DNS === "true") {
         dns.setServers(["8.8.8.8", "8.8.4.4"]);
     }
 } catch (dnsErr) {

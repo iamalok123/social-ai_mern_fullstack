@@ -113,6 +113,24 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
             ? (req.files as Express.Multer.File[])
             : (req.file ? [req.file] : []);
 
+        // Guardrail: Enforce strict file size and type bounds to protect Render 512MB RAM from OOM kills
+        const videoFiles = files.filter((f) => f.mimetype && f.mimetype.startsWith("video/"));
+        if (videoFiles.length > 1) {
+            res.status(400).json({ message: "A maximum of 1 video may be uploaded per post." });
+            return;
+        }
+
+        for (const file of files) {
+            if (file.mimetype && file.mimetype.startsWith("image/") && file.size > 10 * 1024 * 1024) {
+                res.status(400).json({ message: `Image "${file.originalname || 'file'}" exceeds the 10MB limit.` });
+                return;
+            }
+            if (file.mimetype && file.mimetype.startsWith("video/") && file.size > 50 * 1024 * 1024) {
+                res.status(400).json({ message: `Video "${file.originalname || 'file'}" exceeds the 50MB limit.` });
+                return;
+            }
+        }
+
         const preliminaryMediaItems: MediaItem[] = [];
 
         for (const file of files) {
