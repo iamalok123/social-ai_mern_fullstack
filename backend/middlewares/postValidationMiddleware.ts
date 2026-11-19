@@ -138,7 +138,7 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
             const platformService = SocialPlatformRegistry.get(platformId);
             if (platformService) {
                 const validation = platformService.validatePost({
-                    content,
+                    content: normalizedContent,
                     mediaItems: preliminaryMediaItems,
                     platformSpecificData: parsedPlatformSpecificData,
                     firstComment: parsedFirstComment,

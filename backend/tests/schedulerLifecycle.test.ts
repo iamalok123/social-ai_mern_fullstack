@@ -31,6 +31,44 @@ describe("Scheduler & Publishing Lifecycle Test Suite", () => {
             }
         });
 
+        it("skips concurrent execution when a tick is already in progress (mutex lock)", async () => {
+            const originalReadyState = mongoose.connection.readyState;
+            Object.defineProperty(mongoose.connection, "readyState", {
+                value: 1,
+                configurable: true
+            });
+
+            const originalFind = Post.find;
+            let resolveFirstRun: () => void;
+            const blockPromise = new Promise<void>((resolve) => { resolveFirstRun = resolve; });
+
+            (Post as any).find = async () => {
+                await blockPromise;
+                return [];
+            };
+
+            try {
+                // Trigger first evaluation (which will pause waiting on blockPromise)
+                const firstPromise = evaluateScheduledPosts();
+
+                // Trigger second evaluation while first is in progress
+                const secondResult = await evaluateScheduledPosts();
+                assert.strictEqual(secondResult.count, 0);
+                assert.strictEqual(secondResult.message, "Evaluation already in progress");
+
+                // Unblock first evaluation
+                resolveFirstRun!();
+                const firstResult = await firstPromise;
+                assert.strictEqual(firstResult.count, 0);
+            } finally {
+                (Post as any).find = originalFind;
+                Object.defineProperty(mongoose.connection, "readyState", {
+                    value: originalReadyState,
+                    configurable: true
+                });
+            }
+        });
+
         it("detects overdue scheduled posts and accurately aggregates results", async () => {
             // Ensure readyState is 1 (connected)
             const originalReadyState = mongoose.connection.readyState;

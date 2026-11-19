@@ -4,6 +4,7 @@ import { isTokenExpired } from "../utils/authUtils.js";
 
 export interface User {
     id?: string;
+    _id?: string;
     name: string;
     email: string;
     picture?: string;
@@ -83,6 +84,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const logout = () => {
+        const userId = user?._id || user?.id;
+        if (userId) {
+            localStorage.removeItem(`social_ai_ideas_${userId}`);
+        }
+        localStorage.removeItem("social_ai_ideas_guest");
+        localStorage.removeItem("social_ai_content_ideas_v2");
         setUser(null)
         setToken(null)
         localStorage.removeItem("user")

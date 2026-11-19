@@ -3,6 +3,7 @@ import assert from "node:assert";
 import "../services/social/index.js";
 import { SocialPlatformRegistry } from "../services/social/core/SocialPlatformRegistry.js";
 import { formatYoutubeTags, validateYoutubePostContent } from "../services/social/platforms/youtube/youtubeService.js";
+import { validateYoutubePost } from "../services/social/platforms/youtube/youtubeController.js";
 
 describe("YouTube Platform Integration & Zernio Specification Suite", () => {
     const mockAccount = { platform: "youtube", zernioAccountId: "yt_acc_123" };
@@ -216,6 +217,44 @@ describe("YouTube Platform Integration & Zernio Specification Suite", () => {
             };
             const normalized = youtube.normalizeError(err);
             assert.ok(normalized?.includes("could not download the video"));
+        });
+    });
+
+    describe("validateYoutubePost Controller Endpoint", () => {
+        it("returns validation result for valid YouTube payload", async () => {
+            let resJson: any = null;
+            const req: any = {
+                body: {
+                    content: "Test video description",
+                    title: "Test Video Title",
+                    mediaItems: [{ url: "https://example.com/video.mp4", type: "video" }]
+                }
+            };
+            const res: any = {
+                json: (data: any) => { resJson = data; }
+            };
+
+            await validateYoutubePost(req, res);
+            assert.ok(resJson, "Should return JSON response");
+            assert.strictEqual(resJson.isValid, true);
+        });
+
+        it("returns validation errors when media is missing", async () => {
+            let resJson: any = null;
+            const req: any = {
+                body: {
+                    content: "Test video description",
+                    title: "Test Video Title",
+                    mediaItems: []
+                }
+            };
+            const res: any = {
+                json: (data: any) => { resJson = data; }
+            };
+
+            await validateYoutubePost(req, res);
+            assert.strictEqual(resJson.isValid, false);
+            assert.ok(resJson.errors.some((e: string) => e.includes("exactly 1 video")));
         });
     });
 });

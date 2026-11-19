@@ -1,8 +1,14 @@
 import dns from "node:dns";
 import mongoose from "mongoose";
 
-// Set custom DNS servers to fix querySrv ECONNREFUSED issues on Windows ISP DNS
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+// Set custom DNS servers on Windows/development to fix querySrv ECONNREFUSED issues on Windows ISP DNS
+try {
+    if (process.platform === "win32" || process.env.OVERRIDE_DNS === "true") {
+        dns.setServers(["8.8.8.8", "8.8.4.4"]);
+    }
+} catch (dnsErr) {
+    console.warn("⚠️ [DNS] Failed to set custom DNS servers, using default system resolver:", dnsErr);
+}
 
 const connectDB = async () => {
     try {

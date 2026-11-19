@@ -24,15 +24,16 @@ const allowedOrigins = [
     "http://localhost:5173",
     "http://localhost:3000",
     "https://social-ai-v69.vercel.app",
-].filter(Boolean) as string[];
+].filter(Boolean).map((o) => (o as string).replace(/\/$/, "")) as string[];
 
 app.use(cors({
     origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin) || /\.vercel\.app$/.test(origin)) {
+        const sanitizedOrigin = origin.replace(/\/$/, "");
+        if (allowedOrigins.includes(sanitizedOrigin) || /\.vercel\.app$/.test(sanitizedOrigin)) {
             return callback(null, true);
         }
-        return callback(null, true);
+        return callback(new Error("CORS origin not allowed"), false);
     },
     credentials: true,
 }));

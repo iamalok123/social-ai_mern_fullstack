@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useAuth } from "../context/AuthContext";
 import {
     IdeasHeader,
     KanbanBoard,
@@ -17,11 +18,16 @@ export { IdeaDialogModal };
 
 export default function Ideas() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const userId = user?._id || user?.id;
+    const storageKey = `social_ai_ideas_${userId || 'guest'}`;
 
     // Load initial state from LocalStorage or default mock data
     const [columns, setColumns] = useState<Column[]>(() => {
         try {
-            const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+            const currentUserId = user?._id || user?.id;
+            const key = `social_ai_ideas_${currentUserId || 'guest'}`;
+            const saved = localStorage.getItem(key) || localStorage.getItem(LOCAL_STORAGE_KEY);
             if (saved) {
                 return JSON.parse(saved);
             }
@@ -31,7 +37,20 @@ export default function Ideas() {
         return INITIAL_COLUMNS;
     });
 
-    // Fetch user ideas from backend on mount
+    // When active user changes, reload corresponding user-scoped ideas from storage
+    useEffect(() => {
+        if (!userId) return;
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved) {
+                setColumns(JSON.parse(saved));
+            }
+        } catch (e) {
+            console.error("Failed to load user ideas from storage", e);
+        }
+    }, [userId, storageKey]);
+
+    // Fetch user ideas from backend on mount or user switch
     useEffect(() => {
         const fetchBackendIdeas = async () => {
             try {
@@ -65,16 +84,16 @@ export default function Ideas() {
         };
 
         fetchBackendIdeas();
-    }, []);
+    }, [userId]);
 
-    // Save to LocalStorage whenever columns state updates
+    // Save to user-scoped LocalStorage whenever columns state updates
     useEffect(() => {
         try {
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(columns));
+            localStorage.setItem(storageKey, JSON.stringify(columns));
         } catch (e) {
             console.error("Failed to persist ideas", e);
         }
-    }, [columns]);
+    }, [columns, storageKey]);
 
     // Active Modal state for Create / Edit
     const [activeModal, setActiveModal] = useState<{

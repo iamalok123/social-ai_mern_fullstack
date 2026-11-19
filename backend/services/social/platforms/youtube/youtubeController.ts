@@ -1,9 +1,10 @@
-import { Response } from "express";
+import { Request, Response } from "express";
 import axios from "axios";
 import { AuthRequest } from "../../../../middlewares/authMiddleware.js";
 import { Account } from "../../../../models/Account.js";
 import { Post } from "../../../../models/Post.js";
 import { ActivityLog } from "../../../../models/ActivityLog.js";
+import { youtubeAdapter } from "./youtubeService.js";
 
 const getZernioHeaders = () => ({
     Authorization: `Bearer ${process.env.ZERNIO_API_KEY}`,
@@ -106,4 +107,54 @@ export const editYoutubePostDescription = async (req: AuthRequest, res: Response
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to edit YouTube video description";
         res.status(error?.response?.status || 500).json({ message: msg });
     }
+};
+
+/**
+ * Validate YouTube post content and constraints
+ * POST /api/platforms/youtube/validate
+ */
+export const validateYoutubePost = async (req: Request, res: Response): Promise<void> => {
+    try {
+        const {
+            content,
+            mediaItems,
+            firstComment,
+            title,
+            visibility,
+            categoryId,
+            madeForKids,
+            containsSyntheticMedia,
+            playlistId,
+            tags,
+            thumbnail,
+            isShort
+        } = req.body;
+
+        const result = youtubeAdapter.validatePost({
+            content,
+            mediaItems,
+            firstComment,
+            platformSpecificData: {
+                youtube: {
+                    title,
+                    visibility,
+                    categoryId,
+                    madeForKids,
+                    containsSyntheticMedia,
+                    playlistId,
+                    tags,
+                    thumbnail,
+                    isShort
+                }
+            }
+        });
+
+        res.json(result);
+    } catch (error: any) {
+        res.status(500).json({ message: error?.message || "Failed to validate YouTube post" });
+    }
+};
+
+export const getYoutubeCapabilities = async (_req: Request, res: Response): Promise<void> => {
+    res.json(youtubeAdapter.getCapabilities());
 };

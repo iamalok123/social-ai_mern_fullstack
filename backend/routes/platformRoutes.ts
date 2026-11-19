@@ -5,6 +5,7 @@ import { validateTwitterPost } from "../services/social/platforms/twitter/twitte
 import { validateLinkedInPost } from "../services/social/platforms/linkedin/linkedinController.js";
 import { validateInstagramPost } from "../services/social/platforms/instagram/instagramController.js";
 import { validateFacebookPost } from "../services/social/platforms/facebook/facebookController.js";
+import { validateYoutubePost } from "../services/social/platforms/youtube/youtubeController.js";
 
 const platformRouter = express.Router();
 
@@ -17,6 +18,7 @@ platformRouter.post("/twitter/validate", protect, validateTwitterPost);
 platformRouter.post("/linkedin/validate", protect, validateLinkedInPost);
 platformRouter.post("/instagram/validate", protect, validateInstagramPost);
 platformRouter.post("/facebook/validate", protect, validateFacebookPost);
+platformRouter.post("/youtube/validate", protect, validateYoutubePost);
 
 export default platformRouter;
 

@@ -243,6 +243,24 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
                 assert.strictEqual(isValid, true, `Password "${pass}" should be accepted`);
             }
         });
+
+        it("normalizes user email to lowercase and trims whitespace", () => {
+            const rawEmails = [
+                "  User@Example.COM  ",
+                "AlokHotta10@GMAIL.com",
+                "  Test.User+Tag@Company.Org\t"
+            ];
+            const expected = [
+                "user@example.com",
+                "alokhotta10@gmail.com",
+                "test.user+tag@company.org"
+            ];
+
+            rawEmails.forEach((email, i) => {
+                const normalized = email.trim().toLowerCase();
+                assert.strictEqual(normalized, expected[i]);
+            });
+        });
     });
 
     describe("Input Sanitization & Injection Prevention", () => {
@@ -341,6 +359,8 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
             assert.strictEqual(isAllowed("https://social-ai-v69.vercel.app"), true);
             assert.strictEqual(isAllowed("https://social-ai-preview-branch.vercel.app"), true);
             assert.strictEqual(isAllowed(undefined), true);
+            assert.strictEqual(isAllowed("https://malicious-site.com"), false);
+            assert.strictEqual(isAllowed("http://localhost:8080"), false);
         });
     });
 });

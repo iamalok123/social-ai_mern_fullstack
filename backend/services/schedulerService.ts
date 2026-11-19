@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import { Post } from "../models/Post.js";
 import { socialPublishingService } from "./social/publishing/socialPublishingService.js";
 
+let isEvaluating = false;
+
 export const evaluateScheduledPosts = async () => {
     // Skip run if MongoDB is temporarily disconnected
     if (mongoose.connection.readyState !== 1) {
@@ -10,6 +12,12 @@ export const evaluateScheduledPosts = async () => {
         return { count: 0, message: "MongoDB disconnected" };
     }
 
+    if (isEvaluating) {
+        console.warn("⚠️ [SCHEDULER] Previous evaluation is still running. Skipping concurrent tick.");
+        return { count: 0, message: "Evaluation already in progress" };
+    }
+
+    isEvaluating = true;
     try {
         const now = new Date();
         const postsToPublish = await Post.find({
@@ -53,6 +61,8 @@ export const evaluateScheduledPosts = async () => {
             console.error("Error in scheduler cron task:", error);
         }
         return { error: error?.message || "Scheduler error" };
+    } finally {
+        isEvaluating = false;
     }
 };
 

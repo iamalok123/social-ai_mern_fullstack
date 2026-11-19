@@ -26,7 +26,8 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
             return;
         }
 
-        const userExists = await User.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        const userExists = await User.findOne({ email: normalizedEmail });
 
         if (userExists) {
             res.status(400).json({ message: "User already exists." });
@@ -37,8 +38,8 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
         const hashedPassword = await bcrypt.hash(password, salt);
 
         const user = await User.create({
-            name,
-            email,
+            name: name.trim(),
+            email: normalizedEmail,
             password: hashedPassword,
             authProvider: "email"
         });
@@ -73,7 +74,8 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
             return;
         }
 
-        const user = await User.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await User.findOne({ email: normalizedEmail });
 
         if (user && user.password && (await bcrypt.compare(password, user.password))) {
             res.status(200).json({
@@ -109,18 +111,19 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             return;
         }
 
-        const emailUsername = email.split("@")[0];
+        const normalizedEmail = email.trim().toLowerCase();
+        const emailUsername = normalizedEmail.split("@")[0];
         const formattedEmailName = emailUsername
             ? emailUsername.replace(/[._]/g, " ").replace(/\b\w/g, (c: string) => c.toUpperCase())
             : "Google User";
         const targetName = name || formattedEmailName;
 
-        let user = await User.findOne({ email });
+        let user = await User.findOne({ email: normalizedEmail });
 
         if (!user) {
             user = await User.create({
                 name: targetName,
-                email,
+                email: normalizedEmail,
                 picture,
                 authProvider: "google"
             });
