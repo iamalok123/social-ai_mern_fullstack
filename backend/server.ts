@@ -12,6 +12,8 @@ import ideaRouter from "./routes/ideaRoutes.js";
 import platformRouter from "./routes/platformRoutes.js";
 import "./services/social/index.js";
 import { initScheduler, stopScheduler } from "./services/schedulerService.js";
+import { initMediaCleanupScheduler, stopMediaCleanupScheduler } from "./services/mediaCleanupService.js";
+import { getHealth, getHealthLive, getHealthReady } from "./controllers/healthController.js";
 import mongoose from "mongoose";
 
 const app = express();
@@ -56,10 +58,10 @@ const authLimiter = rateLimit({
     message: { message: "Too many authentication attempts, please try again later." },
 });
 
-// Health Check Endpoint (placed before rate limiter for external pingers / uptime bots)
-app.get('/health', (_req: Request, res: Response) => {
-    res.status(200).json({ status: 'ok', uptime: process.uptime(), timestamp: new Date() });
-});
+// Health Check Endpoints (placed before rate limiter for orchestrators, external pingers & uptime monitors)
+app.get('/health', getHealth);
+app.get('/health/live', getHealthLive);
+app.get('/health/ready', getHealthReady);
 
 app.use(generalLimiter);
 app.use(express.json());
@@ -78,8 +80,9 @@ app.use("/api/platforms", platformRouter);
 app.use("/api/ideas", ideaRouter);
 app.use("/api/activity", activityRouter);
 
-// Initialize Scheduler (Run every minute to check scheduled posts)
+// Initialize Schedulers
 initScheduler();
+initMediaCleanupScheduler();
 
 // Global Error Handler
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -112,6 +115,7 @@ if (process.env.NODE_ENV !== "test") {
     const gracefulShutdown = async (signal: string) => {
         console.log(`Received ${signal}. Starting graceful shutdown...`);
         stopScheduler();
+        stopMediaCleanupScheduler();
         server.close(async () => {
             console.log("HTTP server closed.");
             try {

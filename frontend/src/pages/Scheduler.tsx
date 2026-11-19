@@ -1,11 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import axios from "axios";
-import { PLATFORMS } from "../assets/assets";
 import { useAuth } from "../context/AuthContext";
-import InstagramAudioModal, { type SelectedAudioConfig } from "../components/Media/InstagramAudioModal";
+import InstagramAudioModal from "../components/Media/InstagramAudioModal";
 import MediaManagerModal from "../components/Media/MediaManagerModal";
-import { calculateTwitterLength, getMediaUploaderHint, getActivePlatformDisplayName } from "../utils/schedulerUtils";
+import { getActivePlatformDisplayName } from "../utils/schedulerUtils";
 import { getInstagramBadgeInfo } from "../utils/accountUtils";
 import { toast } from "sonner";
 import { api, API_PATHS } from "../api/axios";
@@ -20,6 +19,8 @@ import PostAnalyticsModal from "../components/Scheduler/modals/PostAnalyticsModa
 import EditYoutubeDescriptionModal from "../components/Scheduler/modals/EditYoutubeDescriptionModal";
 import MediaLightboxModal from "../components/Scheduler/modals/MediaLightboxModal";
 
+import { useSchedulerMedia, usePlatformOptions, useSchedulerValidation } from "../hooks";
+
 const Scheduler = () => {
     const { user } = useAuth();
     const location = useLocation();
@@ -33,25 +34,142 @@ const Scheduler = () => {
     const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
     const [activePreviewIndex, setActivePreviewIndex] = useState(0);
 
-    // Collapsible states for platform option cards
-    const [isLinkedinCollapsed, setIsLinkedinCollapsed] = useState(false);
-    const [isFacebookCollapsed, setIsFacebookCollapsed] = useState(false);
-    const [isInstagramCollapsed, setIsInstagramCollapsed] = useState(false);
-    const [isYoutubeCollapsed, setIsYoutubeCollapsed] = useState(false);
+    const [connectedAccounts, setConnectedAccounts] = useState<any[]>([]);
+    const [loading, setLoading] = useState(false);
 
-    // YouTube specific options state
-    const [youtubeTitle, setYoutubeTitle] = useState("");
-    const [youtubeVisibility, setYoutubeVisibility] = useState<"public" | "private" | "unlisted">("public");
-    const [youtubeCategoryId, setYoutubeCategoryId] = useState("22");
-    const [youtubeMadeForKids, setYoutubeMadeForKids] = useState(false);
-    const [youtubeContainsSyntheticMedia, setYoutubeContainsSyntheticMedia] = useState(false);
-    const [youtubePlaylistId, setYoutubePlaylistId] = useState("");
-    const [youtubePlaylists, setYoutubePlaylists] = useState<Array<{ id: string; title: string; itemCount?: number }>>([]);
-    const [loadingPlaylists, setLoadingPlaylists] = useState(false);
-    const [youtubeFirstComment, setYoutubeFirstComment] = useState("");
-    const [youtubeCustomThumbnail, setYoutubeCustomThumbnail] = useState("");
-    const [youtubeIsShort, setYoutubeIsShort] = useState(false);
-    const [editingYoutubePost, setEditingYoutubePost] = useState<Post | null>(null);
+    // Custom Hook 1: Media state, drag-and-drop, and blob URL management
+    const {
+        existingMediaUrls,
+        mediaFiles,
+        mediaFileUrls,
+        isDragging,
+        isMediaModalOpen,
+        previewModalMedia,
+        allPreviewMediaUrls,
+        hasVideo,
+        activeMediaType,
+        previewMediaUrl,
+        totalImagesCount,
+        setExistingMediaUrls,
+        setMediaFiles,
+        setIsMediaModalOpen,
+        setPreviewModalMedia,
+        handleAddFiles,
+        handleRemoveFile,
+        handleRemoveExistingMedia,
+        handleClearAllMedia,
+        handleDragOver,
+        handleDragLeave,
+        handleDrop,
+        resetMedia,
+    } = useSchedulerMedia();
+
+    // Custom Hook 2: Platform constraints, character limits, and pre-flight validation
+    const {
+        isTwitterSelected,
+        isLinkedInSelected,
+        isFacebookSelected,
+        isInstagramSelected,
+        isYouTubeSelected,
+        maxAllowedImages,
+        mediaUploaderHint,
+        handlePlatformToggleWarning,
+        handleScheduleValidationToast,
+    } = useSchedulerValidation({ selectedPlatforms });
+
+    // Custom Hook 3: Sub-platform options for LinkedIn, Facebook, Instagram, and YouTube
+    const {
+        isLinkedinCollapsed,
+        setIsLinkedinCollapsed,
+        isFacebookCollapsed,
+        setIsFacebookCollapsed,
+        isInstagramCollapsed,
+        setIsInstagramCollapsed,
+        isYoutubeCollapsed,
+        setIsYoutubeCollapsed,
+        firstComment,
+        setFirstComment,
+        isFirstCommentRequired,
+        setIsFirstCommentRequired,
+        disableLinkPreview,
+        setDisableLinkPreview,
+        handleMoveLinkToFirstComment,
+        facebookContentType,
+        setFacebookContentType,
+        facebookTitle,
+        setFacebookTitle,
+        facebookDraft,
+        setFacebookDraft,
+        facebookTextPreset,
+        setFacebookTextPreset,
+        facebookGeoCountries,
+        setFacebookGeoCountries,
+        instagramContentType,
+        setInstagramContentType,
+        instagramShareToFeed,
+        setInstagramShareToFeed,
+        instagramAudioConfig,
+        setInstagramAudioConfig,
+        isAudioModalOpen,
+        setIsAudioModalOpen,
+        instagramMuteAudio,
+        setInstagramMuteAudio,
+        instagramTrial,
+        setInstagramTrial,
+        instagramTrialGraduation,
+        setInstagramTrialGraduation,
+        instagramThumbnail,
+        setInstagramThumbnail,
+        instagramThumbOffset,
+        setInstagramThumbOffset,
+        instagramCollaborators,
+        setInstagramCollaborators,
+        instagramLocationId,
+        setInstagramLocationId,
+        instagramPaidPartnership,
+        setInstagramPaidPartnership,
+        instagramSponsors,
+        setInstagramSponsors,
+        instagramCommentsEnabled,
+        setInstagramCommentsEnabled,
+        youtubeTitle,
+        setYoutubeTitle,
+        youtubeVisibility,
+        setYoutubeVisibility,
+        youtubeCategoryId,
+        setYoutubeCategoryId,
+        youtubeMadeForKids,
+        setYoutubeMadeForKids,
+        youtubeContainsSyntheticMedia,
+        setYoutubeContainsSyntheticMedia,
+        youtubePlaylistId,
+        setYoutubePlaylistId,
+        youtubePlaylists,
+        loadingPlaylists,
+        youtubeFirstComment,
+        setYoutubeFirstComment,
+        youtubeCustomThumbnail,
+        setYoutubeCustomThumbnail,
+        youtubeIsShort,
+        editingYoutubePost,
+        setEditingYoutubePost,
+        fetchYoutubePlaylists,
+        buildPlatformSpecificData,
+        resetPlatformOptions,
+    } = usePlatformOptions({
+        mediaFiles,
+        existingMediaUrls,
+        selectedPlatforms,
+        connectedAccounts,
+    });
+
+    // History and Modal state
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [deleteConfirmPost, setDeleteConfirmPost] = useState<Post | null>(null);
+    const [expandedPostIds, setExpandedPostIds] = useState<string[]>([]);
+    const [analyticsModalPost, setAnalyticsModalPost] = useState<string | null>(null);
+    const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
+    const [loadingAnalytics, setLoadingAnalytics] = useState<boolean>(false);
 
     // Reset active preview index if it goes out of range
     useEffect(() => {
@@ -68,57 +186,6 @@ const Scheduler = () => {
     const handleNextPreview = () => {
         if (selectedPlatforms.length <= 1) return;
         setActivePreviewIndex((prev) => (prev < selectedPlatforms.length - 1 ? prev + 1 : 0));
-    };
-
-    // Attached image/video URLs from Idea card or URL input
-    const [existingMediaUrls, setExistingMediaUrls] = useState<string[]>([]);
-    // Newly uploaded File objects (up to 4 images or 1 video)
-    const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-    const [mediaFileUrls, setMediaFileUrls] = useState<string[]>([]);
-    const [isDragging, setIsDragging] = useState(false);
-
-    const [loading, setLoading] = useState(false);
-
-    // LinkedIn-specific growth features
-    const [firstComment, setFirstComment] = useState("");
-    const [isFirstCommentRequired, setIsFirstCommentRequired] = useState(false);
-    const [disableLinkPreview, setDisableLinkPreview] = useState(false);
-    const [connectedAccounts, setConnectedAccounts] = useState<any[]>([]);
-
-    // Facebook-specific features
-    const [facebookContentType, setFacebookContentType] = useState<"feed" | "reel" | "story">("feed");
-    const [facebookTitle, setFacebookTitle] = useState("");
-    const [facebookDraft, setFacebookDraft] = useState(false);
-    const [facebookTextPreset, setFacebookTextPreset] = useState("");
-    const [facebookGeoCountries, setFacebookGeoCountries] = useState("");
-
-    // Instagram-specific features
-    const [instagramContentType, setInstagramContentType] = useState<"feed" | "reel" | "story">("feed");
-    const [instagramShareToFeed, setInstagramShareToFeed] = useState<boolean>(true);
-    const [instagramAudioConfig, setInstagramAudioConfig] = useState<SelectedAudioConfig | null>(null);
-    const [isAudioModalOpen, setIsAudioModalOpen] = useState<boolean>(false);
-    const [instagramMuteAudio, setInstagramMuteAudio] = useState<boolean>(false);
-    const [instagramTrial, setInstagramTrial] = useState<boolean>(false);
-    const [instagramTrialGraduation, setInstagramTrialGraduation] = useState<"SS_PERFORMANCE" | "MANUAL">("SS_PERFORMANCE");
-    const [instagramThumbnail, setInstagramThumbnail] = useState<string>("");
-    const [instagramThumbOffset, setInstagramThumbOffset] = useState<number>(0);
-    const [instagramCollaborators, setInstagramCollaborators] = useState<string>("");
-    const [instagramLocationId, setInstagramLocationId] = useState<string>("");
-    const [instagramPaidPartnership, setInstagramPaidPartnership] = useState<boolean>(false);
-    const [instagramSponsors, setInstagramSponsors] = useState<string>("");
-    const [instagramCommentsEnabled, setInstagramCommentsEnabled] = useState<boolean>(true);
-
-    // Analytics Modal state
-    const [analyticsModalPost, setAnalyticsModalPost] = useState<string | null>(null);
-    const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
-    const [loadingAnalytics, setLoadingAnalytics] = useState<boolean>(false);
-
-    // Media Manager Modal state
-    const [isMediaModalOpen, setIsMediaModalOpen] = useState(false);
-
-    const handleClearAllMedia = () => {
-        setMediaFiles([]);
-        setExistingMediaUrls([]);
     };
 
     // Fetch accounts to proactively check for disconnected/expired tokens
@@ -139,94 +206,6 @@ const Scheduler = () => {
             isMounted = false;
         };
     }, []);
-
-    // Manage blob object URLs lifecycle cleanly
-    useEffect(() => {
-        if (mediaFiles.length === 0) {
-            setMediaFileUrls([]);
-            return;
-        }
-        const urls = mediaFiles.map((f) => URL.createObjectURL(f));
-        setMediaFileUrls(urls);
-        return () => {
-            urls.forEach((u) => URL.revokeObjectURL(u));
-        };
-    }, [mediaFiles]);
-
-    // Fetch YouTube Playlists when YouTube platform is selected
-    const fetchYoutubePlaylists = useCallback(async () => {
-        const ytAccount = connectedAccounts.find((a) => a.platform === "youtube" && a.status === "connected");
-        if (!ytAccount) return;
-        setLoadingPlaylists(true);
-        try {
-            const { data } = await api.get(`/api/accounts/${ytAccount._id}/youtube/playlists`);
-            if (data?.playlists && Array.isArray(data.playlists)) {
-                setYoutubePlaylists(data.playlists);
-            }
-        } catch (e) {
-            console.warn("Could not fetch YouTube playlists", e);
-        } finally {
-            setLoadingPlaylists(false);
-        }
-    }, [connectedAccounts]);
-
-    useEffect(() => {
-        if (selectedPlatforms.includes("youtube")) {
-            fetchYoutubePlaylists();
-        }
-    }, [selectedPlatforms, fetchYoutubePlaylists]);
-
-    // Client-side auto-detection for YouTube Shorts vs Long-Form Video
-    // (Duration <= 180s and vertical 9:16 aspect ratio / height > width)
-    useEffect(() => {
-        const videoFile = mediaFiles.find((f) => f.type.startsWith("video/"));
-        const videoUrl = existingMediaUrls.find((u) => /\.(mp4|webm|mov|mkv|ogg)$/i.test(u) || u.includes("/video/upload/"));
-
-        let objectUrlToRevoke: string | null = null;
-        let testSrc = "";
-
-        if (videoFile) {
-            objectUrlToRevoke = URL.createObjectURL(videoFile);
-            testSrc = objectUrlToRevoke;
-        } else if (videoUrl) {
-            testSrc = videoUrl;
-        }
-
-        if (!testSrc) {
-            setYoutubeIsShort(false);
-            return;
-        }
-
-        const videoEl = document.createElement("video");
-        videoEl.preload = "metadata";
-        videoEl.src = testSrc;
-
-        videoEl.onloadedmetadata = () => {
-            const duration = videoEl.duration;
-            const width = videoEl.videoWidth;
-            const height = videoEl.videoHeight;
-            // Short: <= 180s and vertical (height > width)
-            const isVertical = height > width;
-            const isShortDetected = duration <= 180 && isVertical;
-            setYoutubeIsShort(isShortDetected);
-
-            if (objectUrlToRevoke) {
-                URL.revokeObjectURL(objectUrlToRevoke);
-            }
-        };
-
-        videoEl.onerror = () => {
-            if (objectUrlToRevoke) {
-                URL.revokeObjectURL(objectUrlToRevoke);
-            }
-        };
-
-        return () => {
-            if (objectUrlToRevoke) {
-                URL.revokeObjectURL(objectUrlToRevoke);
-            }
-        };
-    }, [mediaFiles, existingMediaUrls]);
 
     // Read location state when navigated from Kanban / Ideas board or AI Composer
     useEffect(() => {
@@ -251,9 +230,9 @@ const Scheduler = () => {
             setMediaFiles([]);
             setActiveTab("create");
         }
-    }, [location.state]);
+    }, [location.state, setExistingMediaUrls, setMediaFiles]);
 
-    const fetchPosts = async (isBackground = false) => {
+    const fetchPosts = useCallback(async (isBackground = false) => {
         if (isBackground && typeof document !== "undefined" && document.visibilityState !== "visible") {
             return;
         }
@@ -269,7 +248,7 @@ const Scheduler = () => {
                 toast.error(error?.response?.data?.message || error.message || "Failed to fetch posts");
             }
         }
-    };
+    }, []);
 
     useEffect(() => {
         let interval: ReturnType<typeof setInterval> | null = null;
@@ -286,12 +265,7 @@ const Scheduler = () => {
         return () => {
             if (interval) clearInterval(interval);
         };
-    }, []);
-
-    const [deletingId, setDeletingId] = useState<string | null>(null);
-    const [deleteConfirmPost, setDeleteConfirmPost] = useState<Post | null>(null);
-    const [previewModalMedia, setPreviewModalMedia] = useState<{ url: string; type: "image" | "video" } | null>(null);
-    const [expandedPostIds, setExpandedPostIds] = useState<string[]>([]);
+    }, [fetchPosts]);
 
     const togglePostExpansion = (id: string) => {
         setExpandedPostIds((prev) =>
@@ -337,40 +311,9 @@ const Scheduler = () => {
         }
     };
 
-    // Aggregate preview media URLs (all uploaded blobs + existing URLs)
-    const allPreviewMediaUrls = [
-        ...mediaFileUrls,
-        ...existingMediaUrls
-    ];
-
-    const hasVideo = mediaFiles.some(f => f.type.startsWith("video/")) ||
-        existingMediaUrls.some(u => /\.(mp4|webm|mov|mkv|ogg)$/i.test(u) || u.includes("/video/upload/"));
-
-    const activeMediaType: "image" | "video" | null = allPreviewMediaUrls.length === 0
-        ? null
-        : (hasVideo ? "video" : "image");
-
-    const previewMediaUrl = allPreviewMediaUrls.length > 0 ? allPreviewMediaUrls[0] : null;
-
-    const isTwitterSelected = selectedPlatforms.includes("twitter");
-    const isLinkedInSelected = selectedPlatforms.includes("linkedin");
-    const isFacebookSelected = selectedPlatforms.includes("facebook");
-    const isInstagramSelected = selectedPlatforms.includes("instagram");
-    const isYouTubeSelected = selectedPlatforms.includes("youtube");
-    const maxAllowedImages = isTwitterSelected ? 4 : (isFacebookSelected || isInstagramSelected ? 10 : 20);
-
     const connectedInstagramAccount = connectedAccounts.find((a) => a.platform === "instagram");
     const instagramBadge = getInstagramBadgeInfo(connectedInstagramAccount);
     const isInstagramViaFacebook = instagramBadge.isFacebookLogin;
-
-    const mediaUploaderHint = getMediaUploaderHint(
-        selectedPlatforms,
-        isTwitterSelected,
-        isFacebookSelected,
-        isInstagramSelected,
-        isLinkedInSelected,
-        isYouTubeSelected
-    );
 
     const handleViewAnalytics = async (postId: string) => {
         setLoadingAnalytics(true);
@@ -391,236 +334,36 @@ const Scheduler = () => {
         setSelectedPlatforms((prev) => {
             const isTurningOn = !prev.includes(id);
             const updated = isTurningOn ? [...prev, id] : prev.filter((p) => p !== id);
-
-            if (isTurningOn && id === "twitter") {
-                const currentImagesCount = (mediaFiles.length + existingMediaUrls.length);
-                if (!hasVideo && currentImagesCount > 4) {
-                    toast.warning(`Twitter/X allows a maximum of 4 images. You currently have ${currentImagesCount} images attached. Please remove excess images before scheduling to Twitter.`);
-                }
-            }
-            if (isTurningOn && id === "facebook") {
-                const currentImagesCount = (mediaFiles.length + existingMediaUrls.length);
-                if (!hasVideo && currentImagesCount > 10) {
-                    toast.warning(`Facebook allows a maximum of 10 images. You currently have ${currentImagesCount} images attached. Please remove excess images before scheduling to Facebook.`);
-                }
-            }
-            if (isTurningOn && id === "youtube") {
-                const currentImagesCount = (mediaFiles.length + existingMediaUrls.length);
-                if (currentImagesCount > 0 && !hasVideo) {
-                    toast.warning("YouTube only supports videos (MP4, MOV, WebM). Please remove attached images before publishing to YouTube.");
-                }
-            }
+            handlePlatformToggleWarning(id, isTurningOn, totalImagesCount, hasVideo);
             return updated;
         });
     };
 
-    const handleAddFiles = (newFiles: FileList | File[]) => {
-        const fileArray = Array.from(newFiles);
-        const validFiles = fileArray.filter(f => f.type.startsWith("image/") || f.type.startsWith("video/"));
-
-        if (validFiles.length === 0) {
-            toast.error("Please select valid image or video files.");
-            return;
-        }
-
-        const isAddingVideo = validFiles.some(f => f.type.startsWith("video/"));
-        if (isAddingVideo) {
-            const videoFile = validFiles.find(f => f.type.startsWith("video/"))!;
-            setMediaFiles([videoFile]);
-            setExistingMediaUrls([]);
-            toast.success(`Loaded video: ${videoFile.name}`);
-            return;
-        }
-
-        if (hasVideo) {
-            const imagesOnly = validFiles.filter(f => f.type.startsWith("image/")).slice(0, maxAllowedImages);
-            setMediaFiles(imagesOnly);
-            setExistingMediaUrls([]);
-            toast.success(`Loaded ${imagesOnly.length} image(s)`);
-            return;
-        }
-
-        const currentTotal = mediaFiles.length + existingMediaUrls.length;
-        const availableSlots = Math.max(0, maxAllowedImages - currentTotal);
-
-        if (availableSlots <= 0) {
-            toast.error(isTwitterSelected ? "Maximum 4 images allowed per post on Twitter/X." : `Maximum ${maxAllowedImages} images allowed per post.`);
-            return;
-        }
-
-        const imagesToAdd = validFiles.filter(f => f.type.startsWith("image/")).slice(0, availableSlots);
-        setMediaFiles(prev => [...prev, ...imagesToAdd]);
-        toast.success(`Added ${imagesToAdd.length} image(s)`);
-    };
-
-    const handleMoveLinkToFirstComment = () => {
-        const urlRegex = /(https?:\/\/[^\s]+)/gi;
-        const urls = content.match(urlRegex);
-        if (!urls || urls.length === 0) return;
-        const extractedUrl = urls[0];
-        const newContent = content.replace(extractedUrl, "").replace(/\n\s*\n\s*\n/g, "\n\n").trim();
-        setContent(newContent);
-        setFirstComment(prev => prev ? `${prev}\n${extractedUrl}` : `🔗 ${extractedUrl}`);
-        toast.success("Link moved to First Comment to avoid LinkedIn reach penalty!");
-    };
-
-    const handleRemoveFile = (index: number) => {
-        setMediaFiles(prev => prev.filter((_, i) => i !== index));
-    };
-
-    const handleRemoveExistingMedia = (index: number) => {
-        setExistingMediaUrls(prev => prev.filter((_, i) => i !== index));
-    };
-
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(true);
-    };
-
-    const handleDragLeave = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-    };
-
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDragging(false);
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            handleAddFiles(e.dataTransfer.files);
-        }
-    };
-
     const handleSchedule = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (selectedPlatforms.length === 0) {
-            toast.error("Select at least one platform");
-            return;
-        }
-        if (!scheduledDate || !scheduledTime) {
-            toast.error("Select date and time");
-            return;
-        }
 
-        // Check if any selected platform's account is in "disconnected" status
-        const disconnectedSelected = selectedPlatforms.find((p) => {
-            const acc = connectedAccounts.find((a) => a.platform === p);
-            return acc && acc.status === "disconnected";
+        const isFormValid = handleScheduleValidationToast({
+            selectedPlatforms,
+            scheduledDate,
+            scheduledTime,
+            content,
+            connectedAccounts,
+            firstComment,
+            isFirstCommentRequired,
+            mediaFiles,
+            existingMediaUrls,
+            hasVideo,
+            facebookContentType,
+            instagramContentType,
+            youtubeTitle,
+            youtubeFirstComment,
         });
-        if (disconnectedSelected) {
-            const pMeta = PLATFORMS.find(p => p.id === disconnectedSelected);
-            toast.error(`Your ${pMeta?.name || disconnectedSelected} account has an expired session. Please visit Channels & Accounts to reconnect it before scheduling.`);
-            return;
-        }
 
-        // Twitter character & URL length validation
-        const twitterLength = calculateTwitterLength(content);
-        if (isTwitterSelected && twitterLength > 280) {
-            toast.error(`Post exceeds Twitter's 280 character limit (Current: ${twitterLength}/280). Please shorten your content.`);
-            return;
-        }
-
-        // LinkedIn character limit validation (3,000 characters for both free and premium)
-        if (isLinkedInSelected && content.length > 3000) {
-            toast.error(`Post exceeds LinkedIn's 3,000 character limit (Current: ${content.length}/3,000). Please shorten your content.`);
-            return;
-        }
-
-        if (isFirstCommentRequired && !firstComment.trim()) {
-            toast.error("First Comment is marked as required for this LinkedIn post. Please enter first comment content.");
-            return;
-        }
-
-        const totalImagesCount = mediaFiles.length + existingMediaUrls.length;
-        if (isTwitterSelected && !hasVideo && totalImagesCount > 4) {
-            toast.error(`Twitter/X only supports up to 4 images (You have ${totalImagesCount}). Please remove excess images before scheduling.`);
-            return;
-        }
-
-        if (isFacebookSelected) {
-            if (totalImagesCount > 0 && hasVideo) {
-                toast.error("Facebook does not allow mixing images and videos in the same post.");
-                return;
-            }
-            if (totalImagesCount > 10) {
-                toast.error(`Facebook allows a maximum of 10 images (You have ${totalImagesCount}). Please remove excess images.`);
-                return;
-            }
-            if (facebookContentType === "reel" && !hasVideo) {
-                toast.error("Facebook Reels require a video file.");
-                return;
-            }
-            if (facebookContentType === "story" && totalImagesCount === 0 && !hasVideo) {
-                toast.error("Facebook Stories require an image or video.");
-                return;
-            }
-        }
-
-        const hasMedia = mediaFiles.length > 0 || existingMediaUrls.length > 0;
-        const totalMediaCount = totalImagesCount + (hasVideo ? 1 : 0);
-
-        // Check caption requirement (only single-platform Instagram stories can omit caption)
-        const isSingleInstagramStory = selectedPlatforms.length === 1 && selectedPlatforms[0] === "instagram" && instagramContentType === "story";
-        if (!content.trim() && !isSingleInstagramStory) {
-            toast.error("Please enter post caption / content.");
-            return;
-        }
-
-        if (isInstagramSelected) {
-            if (!hasMedia) {
-                toast.error("Instagram requires an image or video.");
-                return;
-            }
-            if (instagramContentType === "story" && totalMediaCount > 1) {
-                toast.error(`Instagram Stories only support 1 media item (You have ${totalMediaCount}). Please keep only 1 image or video.`);
-                return;
-            }
-            if (instagramContentType === "reel" && !hasVideo) {
-                toast.error("Instagram Reels require a video file.");
-                return;
-            }
-            if (instagramContentType === "feed" && totalMediaCount > 10) {
-                toast.error(`Instagram carousel allows a maximum of 10 items (You have ${totalMediaCount}).`);
-                return;
-            }
-        }
-
-        if (isYouTubeSelected) {
-            if (!hasVideo) {
-                toast.error("YouTube requires a video file. Please attach a video.");
-                return;
-            }
-            if (totalImagesCount > 0) {
-                toast.error("YouTube does not support images. Please remove all images before scheduling.");
-                return;
-            }
-            const totalVideoCount = (mediaFiles.filter((f) => f.type.startsWith("video/")).length) +
-                (existingMediaUrls.filter((u) => /\.(mp4|webm|mov|mkv|ogg)$/i.test(u) || u.includes("/video/upload/")).length);
-            if (totalVideoCount > 1) {
-                toast.error("YouTube allows a maximum of 1 video per post.");
-                return;
-            }
-            if (!youtubeTitle.trim()) {
-                toast.error("YouTube video title is required.");
-                return;
-            }
-            if (youtubeTitle.trim().length > 100) {
-                toast.error(`YouTube video title exceeds 100 characters (Current: ${youtubeTitle.trim().length}/100).`);
-                return;
-            }
-            if (content.length > 5000) {
-                toast.error(`YouTube description exceeds 5,000 characters (Current: ${content.length}/5,000).`);
-                return;
-            }
-            if (youtubeFirstComment.trim().length > 10000) {
-                toast.error("YouTube first comment cannot exceed 10,000 characters.");
-                return;
-            }
-        }
+        if (!isFormValid) return;
 
         const scheduledFor = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString();
+        const platformSpecificData = buildPlatformSpecificData(allPreviewMediaUrls.length > 0);
+
         const formData = new FormData();
         formData.append("content", content);
         formData.append("scheduledFor", scheduledFor);
@@ -633,108 +376,6 @@ const Scheduler = () => {
         if (disableLinkPreview) {
             formData.append("disableLinkPreview", "true");
         }
-
-        // Platform-specific options
-        const platformSpecificData: Record<string, any> = {};
-        if (isFacebookSelected) {
-            const fbData: Record<string, any> = {
-                contentType: facebookContentType,
-                draft: facebookDraft,
-            };
-            if (facebookContentType === "reel" && facebookTitle.trim()) {
-                fbData.title = facebookTitle.trim();
-            }
-            if (facebookTextPreset.trim() && !hasMedia) {
-                fbData.textFormatPresetId = facebookTextPreset.trim();
-            }
-            if (facebookGeoCountries.trim()) {
-                const countries = facebookGeoCountries
-                    .split(",")
-                    .map((c) => c.trim().toUpperCase())
-                    .filter((c) => /^[A-Z]{2}$/.test(c));
-                if (countries.length > 0) {
-                    fbData.geoRestriction = { countries };
-                }
-            }
-            platformSpecificData.facebook = fbData;
-        }
-
-        if (isInstagramSelected) {
-            const igData: Record<string, any> = {
-                contentType: instagramContentType,
-            };
-            if (instagramContentType === "reel") {
-                igData.shareToFeed = instagramShareToFeed;
-                if (instagramThumbOffset > 0) {
-                    igData.thumbOffset = instagramThumbOffset;
-                }
-                if (instagramAudioConfig) {
-                    igData.audioConfiguration = {
-                        audioId: instagramAudioConfig.audioId,
-                        audioVolume: instagramAudioConfig.audioVolume,
-                        videoVolume: instagramAudioConfig.videoVolume,
-                    };
-                }
-                if (instagramMuteAudio) {
-                    igData.muteAudio = true;
-                }
-                if (instagramTrial) {
-                    igData.trialParams = {
-                        graduationStrategy: instagramTrialGraduation,
-                    };
-                }
-            }
-            if (instagramThumbnail.trim()) {
-                igData.instagramThumbnail = instagramThumbnail.trim();
-                igData.reelCover = instagramThumbnail.trim();
-            }
-            if (instagramContentType !== "story") {
-                if (instagramCollaborators.trim()) {
-                    igData.collaborators = instagramCollaborators
-                        .split(",")
-                        .map((c) => c.trim().replace(/^@/, ""))
-                        .filter(Boolean);
-                }
-                if (instagramLocationId.trim()) {
-                    igData.locationId = instagramLocationId.trim();
-                }
-                if (instagramPaidPartnership) {
-                    igData.isPaidPartnership = true;
-                    if (instagramSponsors.trim()) {
-                        igData.brandedContentSponsors = instagramSponsors
-                            .split(",")
-                            .map((s) => s.trim().replace(/^@/, ""))
-                            .filter(Boolean);
-                    }
-                }
-                if (!instagramCommentsEnabled) {
-                    igData.commentsEnabled = false;
-                }
-            }
-            platformSpecificData.instagram = igData;
-        }
-
-        if (isYouTubeSelected) {
-            const ytData: Record<string, any> = {
-                title: youtubeTitle.trim(),
-                visibility: youtubeVisibility,
-                categoryId: youtubeCategoryId,
-                madeForKids: youtubeMadeForKids,
-                containsSyntheticMedia: youtubeContainsSyntheticMedia,
-                isShort: youtubeIsShort,
-            };
-            if (youtubePlaylistId) {
-                ytData.playlistId = youtubePlaylistId;
-            }
-            if (youtubeFirstComment.trim()) {
-                ytData.firstComment = youtubeFirstComment.trim();
-            }
-            if (youtubeCustomThumbnail.trim() && !youtubeIsShort) {
-                ytData.thumbnail = youtubeCustomThumbnail.trim();
-            }
-            platformSpecificData.youtube = ytData;
-        }
-
         if (Object.keys(platformSpecificData).length > 0) {
             formData.append("platformSpecificData", JSON.stringify(platformSpecificData));
         }
@@ -743,7 +384,7 @@ const Scheduler = () => {
         try {
             const finalMediaUrls: string[] = [...existingMediaUrls];
 
-            // Direct client-to-Cloudinary signed upload to prevent Node.js memory spikes / Render OOM kills
+            // Direct client-to-Cloudinary signed upload to eliminate Node.js buffer memory spikes
             if (mediaFiles.length > 0) {
                 let directUploadSucceeded = false;
                 try {
@@ -793,7 +434,7 @@ const Scheduler = () => {
                 }
 
                 if (!directUploadSucceeded) {
-                    // Fallback to server-side upload stream if direct browser upload fails
+                    // Fallback to server-side multipart stream if direct client upload fails
                     mediaFiles.forEach((file) => {
                         formData.append("media", file);
                     });
@@ -808,42 +449,14 @@ const Scheduler = () => {
                     setScheduledDate("");
                     setScheduledTime("");
                     setSelectedPlatforms([]);
-                    setMediaFiles([]);
-                    setExistingMediaUrls([]);
-                    setFirstComment("");
-                    setDisableLinkPreview(false);
-                    setIsFirstCommentRequired(false);
-                    setFacebookContentType("feed");
-                    setFacebookTitle("");
-                    setFacebookDraft(false);
-                    setFacebookTextPreset("");
-                    setFacebookGeoCountries("");
-                    setInstagramContentType("feed");
-                    setInstagramShareToFeed(true);
-                    setInstagramAudioConfig(null);
-                    setInstagramMuteAudio(false);
-                    setInstagramTrial(false);
-                    setInstagramThumbnail("");
-                    setInstagramCollaborators("");
-                    setInstagramLocationId("");
-                    setInstagramPaidPartnership(false);
-                    setInstagramSponsors("");
-                    setInstagramCommentsEnabled(true);
-                    setYoutubeTitle("");
-                    setYoutubeVisibility("public");
-                    setYoutubeCategoryId("22");
-                    setYoutubeMadeForKids(false);
-                    setYoutubeContainsSyntheticMedia(false);
-                    setYoutubePlaylistId("");
-                    setYoutubeFirstComment("");
-                    setYoutubeCustomThumbnail("");
-                    setYoutubeIsShort(false);
+                    resetMedia();
+                    resetPlatformOptions();
                     await fetchPosts();
                     return;
                 }
             }
 
-            // Direct upload succeeded (or no new media files): post clean JSON payload without server file streaming
+            // Direct upload succeeded or text-only: send clean JSON payload
             const postPayload: Record<string, any> = {
                 content,
                 scheduledFor,
@@ -861,38 +474,8 @@ const Scheduler = () => {
             setScheduledDate("");
             setScheduledTime("");
             setSelectedPlatforms([]);
-            setMediaFiles([]);
-            setExistingMediaUrls([]);
-            setFirstComment("");
-            setDisableLinkPreview(false);
-            setIsFirstCommentRequired(false);
-            setFacebookContentType("feed");
-            setFacebookTitle("");
-            setFacebookDraft(false);
-            setFacebookTextPreset("");
-            setFacebookGeoCountries("");
-            setInstagramContentType("feed");
-            setInstagramShareToFeed(true);
-            setInstagramAudioConfig(null);
-            setInstagramMuteAudio(false);
-            setInstagramTrial(false);
-            setInstagramTrialGraduation("SS_PERFORMANCE");
-            setInstagramThumbnail("");
-            setInstagramThumbOffset(0);
-            setInstagramCollaborators("");
-            setInstagramLocationId("");
-            setInstagramPaidPartnership(false);
-            setInstagramSponsors("");
-            setInstagramCommentsEnabled(true);
-            setYoutubeTitle("");
-            setYoutubeVisibility("public");
-            setYoutubeCategoryId("22");
-            setYoutubeMadeForKids(false);
-            setYoutubeContainsSyntheticMedia(false);
-            setYoutubePlaylistId("");
-            setYoutubeFirstComment("");
-            setYoutubeCustomThumbnail("");
-            setYoutubeIsShort(false);
+            resetMedia();
+            resetPlatformOptions();
             fetchPosts();
         } catch (error: any) {
             toast.error(error?.response?.data?.message || error?.message || "Failed to schedule post");
@@ -931,7 +514,7 @@ const Scheduler = () => {
                         onTogglePlatform={togglePlatform}
                         content={content}
                         onContentChange={setContent}
-                        onMoveLinkToFirstComment={handleMoveLinkToFirstComment}
+                        onMoveLinkToFirstComment={() => handleMoveLinkToFirstComment(content, setContent)}
                         allPreviewMediaUrls={allPreviewMediaUrls}
                         hasVideo={hasVideo}
                         activeMediaType={activeMediaType}
@@ -942,10 +525,10 @@ const Scheduler = () => {
                         isDragging={isDragging}
                         onDragOver={handleDragOver}
                         onDragLeave={handleDragLeave}
-                        onDrop={handleDrop}
+                        onDrop={(e) => handleDrop(e, maxAllowedImages, isTwitterSelected)}
                         onRemoveFile={handleRemoveFile}
                         onRemoveExistingMedia={handleRemoveExistingMedia}
-                        onAddFiles={handleAddFiles}
+                        onAddFiles={(files) => handleAddFiles(files, maxAllowedImages, isTwitterSelected)}
                         onOpenMediaModal={() => setIsMediaModalOpen(true)}
                         scheduledDate={scheduledDate}
                         onScheduledDateChange={setScheduledDate}
@@ -1108,7 +691,7 @@ const Scheduler = () => {
                 existingMediaUrls={existingMediaUrls}
                 onRemoveFile={handleRemoveFile}
                 onRemoveExistingUrl={handleRemoveExistingMedia}
-                onAddFiles={handleAddFiles}
+                onAddFiles={(files) => handleAddFiles(files, maxAllowedImages, isTwitterSelected)}
                 maxAllowed={maxAllowedImages}
                 platformName={getActivePlatformDisplayName(
                     isTwitterSelected,
