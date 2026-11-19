@@ -13,6 +13,7 @@ interface PostHistoryTabProps {
     deletingId: string | null;
     onViewAnalytics: (postId: string) => void;
     onReEdit: (post: Post) => void;
+    onDuplicate?: (post: Post) => void;
     onEditYoutubeDescription?: (post: Post) => void;
     formatRelativeSchedule: (dateString: string) => string;
     onCreatePostClick: () => void;
@@ -27,6 +28,7 @@ export const PostHistoryTab: React.FC<PostHistoryTabProps> = ({
     deletingId,
     onViewAnalytics,
     onReEdit,
+    onDuplicate,
     onEditYoutubeDescription,
     formatRelativeSchedule,
     onCreatePostClick,
@@ -153,6 +155,7 @@ export const PostHistoryTab: React.FC<PostHistoryTabProps> = ({
                     onDeleteUpcoming={onDeleteUpcoming}
                     deletingId={deletingId}
                     onEditYoutubeDescription={onEditYoutubeDescription}
+                    onDuplicate={onDuplicate}
                     formatRelativeSchedule={formatRelativeSchedule}
                     onCreatePostClick={onCreatePostClick}
                 />
@@ -168,6 +171,7 @@ export const PostHistoryTab: React.FC<PostHistoryTabProps> = ({
                     deletingId={deletingId}
                     onViewAnalytics={onViewAnalytics}
                     onReEdit={onReEdit}
+                    onDuplicate={onDuplicate}
                     onEditYoutubeDescription={onEditYoutubeDescription}
                     formatRelativeSchedule={formatRelativeSchedule}
                 />

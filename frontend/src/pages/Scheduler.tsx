@@ -18,6 +18,7 @@ import DeleteConfirmModal from "../components/Scheduler/modals/DeleteConfirmModa
 import PostAnalyticsModal from "../components/Scheduler/modals/PostAnalyticsModal";
 import EditYoutubeDescriptionModal from "../components/Scheduler/modals/EditYoutubeDescriptionModal";
 import MediaLightboxModal from "../components/Scheduler/modals/MediaLightboxModal";
+import { exportPostsToICalendar } from "../utils/calendarExportUtils";
 
 import { useSchedulerMedia, usePlatformOptions, useSchedulerValidation } from "../hooks";
 
@@ -496,13 +497,29 @@ const Scheduler = () => {
         toast.success("Loaded failed post into Composer for editing");
     };
 
+    const handleDuplicatePost = (post: Post) => {
+        setContent(post.content);
+        if (Array.isArray(post.platforms)) setSelectedPlatforms(post.platforms);
+        if (Array.isArray(post.mediaUrls) && post.mediaUrls.length > 0) {
+            setExistingMediaUrls(post.mediaUrls);
+        } else if (post.mediaUrl) {
+            setExistingMediaUrls([post.mediaUrl]);
+        }
+        if (post.firstComment) {
+            setFirstComment(post.firstComment);
+        }
+        setActiveTab("create");
+        toast.success("Duplicated post into Composer as new draft!");
+    };
+
     return (
         <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
-            {/* Header Portal for Toggle Buttons */}
+            {/* Header Portal for Toggle Buttons & Calendar Export */}
             <HeaderActionsPortal
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
                 postsCount={posts.length}
+                onExportCalendar={() => exportPostsToICalendar(posts)}
             />
 
             {/* TAB 1: CREATE POST */}
@@ -662,6 +679,7 @@ const Scheduler = () => {
                     deletingId={deletingId}
                     onViewAnalytics={handleViewAnalytics}
                     onReEdit={handleReEditFailedPost}
+                    onDuplicate={handleDuplicatePost}
                     onEditYoutubeDescription={(post) => setEditingYoutubePost(post)}
                     formatRelativeSchedule={formatRelativeSchedule}
                     onCreatePostClick={() => setActiveTab("create")}

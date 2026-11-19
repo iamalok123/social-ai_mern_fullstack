@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRightIcon, CalendarDaysIcon, HistoryIcon, Loader2Icon, Wand2Icon, XIcon, ChevronDownIcon, Trash2Icon } from "lucide-react";
+import { ArrowRightIcon, CalendarDaysIcon, HistoryIcon, Loader2Icon, Wand2Icon, XIcon, ChevronDownIcon, Trash2Icon, SparklesIcon, CopyIcon, SendIcon } from "lucide-react";
 import { toast } from "sonner";
 import { api, API_PATHS } from "../api/axios";
 
@@ -13,6 +13,10 @@ const AIComposer = () => {
     const [loading, setLoading] = useState(false);
     const [generations, setGenerations] = useState<any[]>([]);
     const [deletingId, setDeletingId] = useState<string | null>(null);
+
+    // Variations state
+    const [variations, setVariations] = useState<Array<{ angle: string; hook: string; content: string }>>([]);
+    const [loadingVariations, setLoadingVariations] = useState(false);
 
     const [isToneDropdownOpen, setIsToneDropdownOpen] = useState(false);
     const toneDropdownRef = useRef<HTMLDivElement>(null);
@@ -100,6 +104,40 @@ const AIComposer = () => {
         toast.success("Loaded AI generation into Post Scheduler");
     };
 
+    const handleGenerateVariations = async () => {
+        if (!prompt.trim()) {
+            toast.error("Please enter a topic or prompt first.");
+            return;
+        }
+        setLoadingVariations(true);
+        try {
+            const { data } = await api.post(API_PATHS.POSTS.GENERATE_VARIATIONS, { prompt, tone });
+            if (data?.variations && Array.isArray(data.variations)) {
+                setVariations(data.variations);
+                toast.success("Generated 3 Hook Variations!");
+            }
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || "Failed to generate hook variations");
+        } finally {
+            setLoadingVariations(false);
+        }
+    };
+
+    const handleUseVariation = (variationContent: string, action: "composer" | "scheduler") => {
+        if (action === "composer") {
+            setPrompt(variationContent);
+            toast.success("Applied variation to prompt composer");
+        } else {
+            navigate("/schedule", {
+                state: {
+                    content: variationContent,
+                    prompt,
+                },
+            });
+            toast.success("Sent hook variation to Post Scheduler");
+        }
+    };
+
     useEffect(() => {
         fetchGenerations();
     }, [])
@@ -159,8 +197,29 @@ const AIComposer = () => {
                             )}
                         </div>
 
-                        {/* Right Side: AI Image Toggle & Generate Button */}
-                        <div className="flex items-center gap-2 sm:gap-2.5">
+                        {/* Right Side: AI Image Toggle, Variations & Generate Button */}
+                        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap justify-end">
+                            <button
+                                type="button"
+                                onClick={handleGenerateVariations}
+                                disabled={loadingVariations || loading}
+                                className="flex items-center gap-1.5 bg-gradient-to-r from-red-500/10 to-amber-500/10 hover:from-red-500/20 hover:to-amber-500/20 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold cursor-pointer transition disabled:opacity-50 shadow-2xs"
+                                title="Generate 3 Hook Variations (Story-driven, Question-first, Contrarian)"
+                            >
+                                {loadingVariations ? (
+                                    <>
+                                        <Loader2Icon className="size-3.5 animate-spin" />
+                                        <span className="hidden sm:inline">Crafting Hooks...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <SparklesIcon className="size-3.5 text-amber-500" />
+                                        <span className="hidden sm:inline">3 Hook Variations</span>
+                                        <span className="sm:hidden">Hooks</span>
+                                    </>
+                                )}
+                            </button>
+
                             <button
                                 type="button"
                                 onClick={() => setGenerateImage(!generateImage)}
@@ -193,6 +252,87 @@ const AIComposer = () => {
                         </div>
                     </div>
                 </div>
+
+                {/* 3 Hook Variations Cards Section */}
+                {variations.length > 0 && (
+                    <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-amber-50/50 to-white dark:from-zinc-900/60 dark:to-zinc-950 border border-amber-200/80 dark:border-zinc-800 text-left space-y-4 animate-in fade-in slide-in-from-top-2 duration-300 shadow-xs">
+                        <div className="flex items-center justify-between pb-2 border-b border-amber-200/50 dark:border-zinc-800">
+                            <div className="flex items-center gap-2">
+                                <SparklesIcon className="size-4 text-amber-500" />
+                                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                    AI Caption Hook Variations
+                                </h3>
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50">
+                                    3 Angles Generated
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setVariations([])}
+                                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                                title="Dismiss variations"
+                            >
+                                <XIcon className="size-4" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                            {variations.map((v, idx) => {
+                                const badgeColor =
+                                    idx === 0
+                                        ? "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 border-blue-200 dark:border-blue-900/50"
+                                        : idx === 1
+                                        ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border-purple-200 dark:border-purple-900/50"
+                                        : "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200 dark:border-amber-900/50";
+
+                                return (
+                                    <div
+                                        key={v.angle}
+                                        className="flex flex-col justify-between p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-red-300 dark:hover:border-red-900/50 transition-all shadow-2xs hover:shadow-xs group"
+                                    >
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${badgeColor}`}>
+                                                    {v.angle}
+                                                </span>
+                                            </div>
+
+                                            <p className="text-xs font-semibold text-slate-800 dark:text-zinc-100 italic border-l-2 border-red-400 pl-2">
+                                                "{v.hook}"
+                                            </p>
+
+                                            <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed whitespace-pre-wrap line-clamp-4">
+                                                {v.content}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 pt-3 mt-2 border-t border-slate-100 dark:border-zinc-800/80">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleUseVariation(v.content, "composer")}
+                                                className="flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                                                title="Put this variation in prompt box"
+                                            >
+                                                <CopyIcon className="size-3 text-slate-500" />
+                                                <span>Use Text</span>
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => handleUseVariation(v.content, "scheduler")}
+                                                className="flex-1 flex items-center justify-center gap-1 py-1 px-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+                                                title="Directly schedule this variation"
+                                            >
+                                                <SendIcon className="size-3" />
+                                                <span>Schedule</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
 
 

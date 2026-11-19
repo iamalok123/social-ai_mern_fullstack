@@ -12,6 +12,7 @@ interface PostHistoryDualColumnProps {
     onDeleteUpcoming: (post: Post) => void;
     deletingId: string | null;
     onEditYoutubeDescription?: (post: Post) => void;
+    onDuplicate?: (post: Post) => void;
     formatRelativeSchedule: (dateString: string) => string;
     onCreatePostClick: () => void;
 }
@@ -25,6 +26,7 @@ export const PostHistoryDualColumn: React.FC<PostHistoryDualColumnProps> = ({
     onDeleteUpcoming,
     deletingId,
     onEditYoutubeDescription,
+    onDuplicate,
     formatRelativeSchedule,
     onCreatePostClick,
 }) => {
@@ -80,6 +82,7 @@ export const PostHistoryDualColumn: React.FC<PostHistoryDualColumnProps> = ({
                                 onPreviewMedia={onPreviewMedia}
                                 onDeleteUpcoming={onDeleteUpcoming}
                                 deletingId={deletingId}
+                                onDuplicate={onDuplicate}
                                 formatRelativeSchedule={formatRelativeSchedule}
                             />
                         ))
@@ -128,6 +131,7 @@ export const PostHistoryDualColumn: React.FC<PostHistoryDualColumnProps> = ({
                                 onToggleExpand={onToggleExpand}
                                 onPreviewMedia={onPreviewMedia}
                                 onEditYoutubeDescription={onEditYoutubeDescription}
+                                onDuplicate={onDuplicate}
                                 formatRelativeSchedule={formatRelativeSchedule}
                             />
                         ))

@@ -2,7 +2,7 @@ import express from "express";
 import { protect } from "../middlewares/authMiddleware.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
 import { deletePost, getPostAnalytics, getPosts, schedulePost, getSignedUploadUrl } from "../controllers/postController.js";
-import { deleteGeneration, generatePost, getGenerations } from "../controllers/generationController.js";
+import { deleteGeneration, generatePost, getGenerations, generateCaptionVariations } from "../controllers/generationController.js";
 import { upload } from "../config/multer.js";
 import { evaluateScheduledPosts } from "../services/schedulerService.js";
 import { editYoutubePostDescription } from "../services/social/platforms/youtube/youtubeController.js";
@@ -27,5 +27,6 @@ postRouter.delete('/generations/:id', protect, deleteGeneration);
 postRouter.post('/signed-upload-url', protect, getSignedUploadUrl);
 postRouter.post('/', protect, upload.array("media", 10), postValidationMiddleware, schedulePost);
 postRouter.post('/generate', protect, generatePost);
+postRouter.post('/generate-variations', protect, generateCaptionVariations);
 
 export default postRouter;

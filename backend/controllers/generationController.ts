@@ -54,6 +54,98 @@ function extractCloudinaryPublicId(url: string): string | null {
     }
 }
 
+// Generate 3 distinct hook variations (Story-driven, Question-first, Contrarian insight)
+// POST /api/posts/generate-variations
+export const generateCaptionVariations = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const { prompt, tone, content: existingContent } = req.body;
+        const topic = prompt || existingContent;
+
+        if (!topic) {
+            res.status(400).json({ message: "Topic or prompt is required to generate variations." });
+            return;
+        }
+
+        const apiKey = process.env.GEMINI_API_KEY;
+        let variations: Array<{ angle: string; hook: string; content: string }> = [];
+
+        if (apiKey) {
+            const ai = new GoogleGenAI({ apiKey });
+            const envModel = process.env.GEMINI_MODEL;
+            const defaultModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
+            const modelsToTry = Array.from(new Set(envModel ? [envModel, ...defaultModels] : defaultModels));
+
+            for (const modelName of modelsToTry) {
+                try {
+                    console.log(`📝 [VARIATIONS GEN] Requesting 3 hook variations via Gemini (${modelName})...`);
+                    const response = await ai.models.generateContent({
+                        model: modelName,
+                        contents: `You are an elite viral social media copywriter.
+Generate 3 distinctly angled hook variations for the topic: "${topic}".
+
+Tone/Style: ${tone || "Professional"}.
+
+Requirements:
+Create exactly 3 variations, each with a different psychological hook angle:
+1. "Story-Driven": A relatable narrative or personal experience opening that draws readers in emotionally.
+2. "Question-First": A thought-provoking, curiosity-inducing opening question that stops the scroll and demands reflection.
+3. "Contrarian Insight": A counter-intuitive truth, myth-buster, or industry assumption challenger.
+
+Each variation must include:
+- "angle": Angle name ("Story-Driven", "Question-First", or "Contrarian Insight")
+- "hook": The specific 1-2 sentence hook headline.
+- "content": A complete, polished social media post (80-150 words) starting with that hook, including body insights, clear takeaways, and 3 hashtags.
+
+Format output STRICTLY as valid JSON with a root key "variations" containing an array of 3 objects with keys "angle", "hook", and "content". Do not wrap in markdown quotes.`,
+                    });
+
+                    const rawText = response.text || "";
+                    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        const parsed = JSON.parse(jsonMatch[0]);
+                        if (Array.isArray(parsed.variations) && parsed.variations.length > 0) {
+                            variations = parsed.variations;
+                            console.log(`✅ [VARIATIONS GEN] Successfully generated via Gemini (${modelName})`);
+                            break;
+                        }
+                    }
+                } catch (err: any) {
+                    console.warn(`⚠️ [VARIATIONS GEN] Model ${modelName} failed:`, err?.message || err);
+                }
+            }
+        }
+
+        // Deterministic fallback engine if Gemini is offline, key is missing, or quota is exhausted
+        if (!variations || variations.length === 0) {
+            console.log("ℹ️ [VARIATIONS GEN] Generating variations via deterministic fallback engine");
+            const cleanTopic = topic.trim();
+
+            variations = [
+                {
+                    angle: "Story-Driven",
+                    hook: `Three years ago, I completely misunderstood how ${cleanTopic} works. Here is the hard lesson that changed everything:`,
+                    content: `Three years ago, I completely misunderstood how ${cleanTopic} works. Here is the hard lesson that changed everything:\n\nWhen we first began exploring ${cleanTopic}, we thought working harder was the answer. But true leverage came from building repeatable systems and listening closely to direct feedback.\n\nToday, applying structured principles to ${cleanTopic} consistently delivers 10x better results with half the friction.\n\nNever underestimate the compound interest of getting the fundamentals right.\n\n#GrowthStory #${tone || "Strategy"} #LearningJourney`
+                },
+                {
+                    angle: "Question-First",
+                    hook: `What if the biggest obstacle in your approach to ${cleanTopic} is a belief you haven't questioned in months?`,
+                    content: `What if the biggest obstacle in your approach to ${cleanTopic} is a belief you haven't questioned in months?\n\nMost practitioners treat ${cleanTopic} as a one-time checklist. High performers treat it as an evolving experiment.\n\nAsk yourself:\n1. Are you measuring inputs or actual outcomes?\n2. What is one assumption about ${cleanTopic} you can test this week?\n\nDrop your thoughts below—let's uncover the blind spots together.\n\n#Curiosity #${tone || "Leadership"} #DeepQuestions`
+                },
+                {
+                    angle: "Contrarian Insight",
+                    hook: `Unpopular opinion: Most conventional advice about ${cleanTopic} is outdated and actively holding you back.`,
+                    content: `Unpopular opinion: Most conventional advice about ${cleanTopic} is outdated and actively holding you back.\n\nThe industry standard says you must follow the crowd. But the highest value comes when you question the status quo and simplify your workflow around ${cleanTopic}.\n\nStop overcomplicating the basics. Double down on speed, consistency, and genuine value.\n\nAgree or disagree? Let's discuss in the comments.\n\n#ContrarianThinker #${tone || "Innovation"} #BoldMoves`
+                }
+            ];
+        }
+
+        res.status(200).json({ topic, tone: tone || "Professional", variations });
+    } catch (error: any) {
+        console.error("Generate Variations Error:", error);
+        res.status(500).json({ message: error?.message || "Failed to generate variations" });
+    }
+};
+
 // Generate post
 // POST /api/posts/generate
 export const generatePost = async (req: AuthRequest, res: Response): Promise<void> => {

@@ -12,6 +12,7 @@ import {
     FilmIcon,
     BarChart3Icon,
     Edit3Icon,
+    CopyIcon,
 } from "lucide-react";
 import type { Post } from "../types";
 import PostThumbnail from "../common/PostThumbnail";
@@ -25,6 +26,7 @@ interface PostHistoryCardProps {
     deletingId?: string | null;
     onViewAnalytics?: (postId: string) => void;
     onReEdit?: (post: Post) => void;
+    onDuplicate?: (post: Post) => void;
     onEditYoutubeDescription?: (post: Post) => void;
     formatRelativeSchedule: (dateString: string) => string;
 }
@@ -38,6 +40,7 @@ export const PostHistoryCard: React.FC<PostHistoryCardProps> = ({
     deletingId,
     onViewAnalytics,
     onReEdit,
+    onDuplicate,
     onEditYoutubeDescription,
     formatRelativeSchedule,
 }) => {
@@ -93,6 +96,16 @@ export const PostHistoryCard: React.FC<PostHistoryCardProps> = ({
                                 <span>{formatRelativeSchedule(post.scheduledFor)}</span>
                             </span>
 
+                            {onDuplicate && (
+                                <button
+                                    type="button"
+                                    onClick={() => onDuplicate(post)}
+                                    title="Duplicate as new draft"
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 dark:text-zinc-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer border border-transparent hover:border-blue-200 dark:hover:border-blue-900/50"
+                                >
+                                    <CopyIcon className="size-3.5" />
+                                </button>
+                            )}
                             {onDeleteUpcoming && (
                                 <button
                                     type="button"
@@ -137,6 +150,17 @@ export const PostHistoryCard: React.FC<PostHistoryCardProps> = ({
                                 >
                                     <BarChart3Icon className="size-3 text-pink-500" />
                                     <span>Analytics</span>
+                                </button>
+                            )}
+                            {onDuplicate && (
+                                <button
+                                    type="button"
+                                    onClick={() => onDuplicate(post)}
+                                    title="Duplicate & Reschedule as New Post"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
+                                >
+                                    <CopyIcon className="size-3 text-blue-500" />
+                                    <span>Duplicate</span>
                                 </button>
                             )}
                         </div>
@@ -202,16 +226,29 @@ export const PostHistoryCard: React.FC<PostHistoryCardProps> = ({
                             </p>
                         </div>
                     </div>
-                    {onReEdit && (
-                        <button
-                            type="button"
-                            onClick={() => onReEdit(post)}
-                            className="shrink-0 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] transition-colors cursor-pointer shadow-xs"
-                            title="Edit and retry scheduling"
-                        >
-                            Re-edit
-                        </button>
-                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        {onDuplicate && (
+                            <button
+                                type="button"
+                                onClick={() => onDuplicate(post)}
+                                className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-800 hover:bg-slate-100 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-semibold text-[11px] transition-colors cursor-pointer shadow-xs border border-slate-200 dark:border-zinc-700 inline-flex items-center gap-1"
+                                title="Duplicate as new draft"
+                            >
+                                <CopyIcon className="size-3 text-blue-500" />
+                                <span>Duplicate</span>
+                            </button>
+                        )}
+                        {onReEdit && (
+                            <button
+                                type="button"
+                                onClick={() => onReEdit(post)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] transition-colors cursor-pointer shadow-xs"
+                                title="Edit and retry scheduling"
+                            >
+                                Re-edit
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
