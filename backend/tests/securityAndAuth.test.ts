@@ -6,7 +6,10 @@ import "../services/social/index.js";
 import { protect, AuthRequest } from "../middlewares/authMiddleware.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
 import { googleAuth } from "../controllers/authController.js";
-import { getSignedUploadUrl } from "../controllers/postController.js";
+import { getSignedUploadUrl, getPosts } from "../controllers/postController.js";
+import { getGenerations } from "../controllers/generationController.js";
+import { Post } from "../models/Post.js";
+import { Generation } from "../models/Generation.js";
 import { User } from "../models/User.js";
 
 describe("Security, Authentication & Data Protection Test Suite", () => {
@@ -565,6 +568,84 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
                 assert.ok(responseBody?.message?.includes("credentials not configured"));
             } finally {
                 process.env.CLOUDINARY_API_SECRET = originalSecret;
+            }
+        });
+    });
+
+    describe("Pagination Support on Posts & Generations (page, limit)", () => {
+        it("getPosts correctly applies skip and limit when page and limit query params are supplied", async () => {
+            const originalFind = Post.find;
+            let appliedSkip: number | null = null;
+            let appliedLimit: number | null = null;
+
+            (Post as any).find = (query: any) => {
+                return {
+                    sort: () => ({
+                        skip: (s: number) => ({
+                            limit: (l: number) => {
+                                appliedSkip = s;
+                                appliedLimit = l;
+                                return Promise.resolve([{ _id: "post_page_2" }]);
+                            }
+                        })
+                    })
+                };
+            };
+
+            let responseData: any = null;
+            const req: any = {
+                user: { _id: "test_user_paginated" },
+                query: { page: "2", limit: "15" }
+            };
+            const res: any = {
+                json: (data: any) => { responseData = data; }
+            };
+
+            try {
+                await getPosts(req, res);
+                assert.strictEqual(appliedSkip, 15, "Page 2 with limit 15 should skip 15 items");
+                assert.strictEqual(appliedLimit, 15, "Should limit to 15 items");
+                assert.strictEqual(responseData.length, 1);
+            } finally {
+                (Post as any).find = originalFind;
+            }
+        });
+
+        it("getGenerations correctly applies skip and limit when page and limit query params are supplied", async () => {
+            const originalFind = Generation.find;
+            let appliedSkip: number | null = null;
+            let appliedLimit: number | null = null;
+
+            (Generation as any).find = (query: any) => {
+                return {
+                    sort: () => ({
+                        skip: (s: number) => ({
+                            limit: (l: number) => {
+                                appliedSkip = s;
+                                appliedLimit = l;
+                                return Promise.resolve([{ _id: "gen_page_3" }]);
+                            }
+                        })
+                    })
+                };
+            };
+
+            let responseData: any = null;
+            const req: any = {
+                user: { _id: "test_user_paginated" },
+                query: { page: "3", limit: "10" }
+            };
+            const res: any = {
+                json: (data: any) => { responseData = data; }
+            };
+
+            try {
+                await getGenerations(req, res);
+                assert.strictEqual(appliedSkip, 20, "Page 3 with limit 10 should skip 20 items");
+                assert.strictEqual(appliedLimit, 10, "Should limit to 10 items");
+                assert.strictEqual(responseData.length, 1);
+            } finally {
+                (Generation as any).find = originalFind;
             }
         });
     });

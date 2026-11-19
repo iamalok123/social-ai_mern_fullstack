@@ -28,4 +28,4 @@ postRouter.post('/signed-upload-url', protect, getSignedUploadUrl);
 postRouter.post('/', protect, upload.array("media", 10), postValidationMiddleware, schedulePost);
 postRouter.post('/generate', protect, generatePost);
 
-export default postRouter;
+export default postRouter;

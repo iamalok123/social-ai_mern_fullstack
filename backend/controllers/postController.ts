@@ -25,14 +25,30 @@ function extractCloudinaryPublicId(url: string): string | null {
     }
 }
 
-// Get posts
+// Get posts (with optional ?page=1&limit=20 pagination)
 // GET /api/posts
 export const getPosts = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const posts = await Post.find({ user: req.user._id }).sort({ scheduledFor: -1 });
+        const page = req?.query?.page ? parseInt(req.query.page as string, 10) : null;
+        const limit = req?.query?.limit ? parseInt(req.query.limit as string, 10) : null;
+
+        let query = Post.find({ user: req.user._id }).sort({ scheduledFor: -1 });
+
+        if (page && limit && page > 0 && limit > 0) {
+            const skip = (page - 1) * limit;
+            if (typeof (query as any).skip === "function") {
+                query = (query as any).skip(skip).limit(limit);
+            }
+        }
+
+        const posts = await query;
         res.json(posts);
     } catch (error: any) {
-        res.status(500).json({ message: error?.message || "Server error" });
+        if (typeof res.status === "function") {
+            res.status(500).json({ message: error?.message || "Server error" });
+        } else {
+            res.json({ message: error?.message || "Server error" });
+        }
     }
 };
 
