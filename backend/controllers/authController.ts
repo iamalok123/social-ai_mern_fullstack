@@ -17,8 +17,8 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
     try {
         const { name, email, password } = req.body;
 
-        if (!name || !email || !password) {
-            res.status(400).json({ message: "Please provide all required fields." });
+        if (!name || !email || !password || typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
+            res.status(400).json({ message: "Please provide valid string fields for name, email, and password." });
             return;
         }
 
@@ -70,8 +70,8 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
     try {
         const { email, password } = req.body;
 
-        if (!email || !password) {
-            res.status(400).json({ message: "Please provide email and password." });
+        if (!email || !password || typeof email !== "string" || typeof password !== "string") {
+            res.status(400).json({ message: "Please provide valid email and password strings." });
             return;
         }
 
@@ -209,8 +209,8 @@ export const changePassword = async (req: AuthRequest, res: Response): Promise<v
     try {
         const { currentPassword, newPassword } = req.body;
 
-        if (!currentPassword || !newPassword) {
-            res.status(400).json({ message: "Please provide both current and new password." });
+        if (!currentPassword || !newPassword || typeof currentPassword !== "string" || typeof newPassword !== "string") {
+            res.status(400).json({ message: "Please provide both current and new password strings." });
             return;
         }
 

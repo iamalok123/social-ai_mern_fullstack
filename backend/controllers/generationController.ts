@@ -1,4 +1,5 @@
 import { Response } from "express";
+import mongoose from "mongoose";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { GoogleGenAI } from "@google/genai";
 import { cloudinary } from "../config/cloudinary.js";
@@ -59,12 +60,15 @@ function extractCloudinaryPublicId(url: string): string | null {
 export const generateCaptionVariations = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { prompt, tone, content: existingContent } = req.body;
-        const topic = prompt || existingContent;
+        const rawTopic = prompt || existingContent;
 
-        if (!topic) {
+        if (!rawTopic || typeof rawTopic !== "string" || !rawTopic.trim()) {
             res.status(400).json({ message: "Topic or prompt is required to generate variations." });
             return;
         }
+
+        // Defensive sanitization: cap length and strip ASCII control chars
+        const topic = rawTopic.trim().slice(0, 1000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
         const apiKey = process.env.GEMINI_API_KEY;
         let variations: Array<{ angle: string; hook: string; content: string }> = [];
@@ -152,10 +156,12 @@ export const generatePost = async (req: AuthRequest, res: Response): Promise<voi
     try {
         const { prompt, tone, generateImage } = req.body;
 
-        if (!prompt) {
+        if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
             res.status(400).json({ message: "Prompt is required." });
             return;
         }
+
+        const sanitizedPrompt = prompt.trim().slice(0, 1000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
@@ -166,7 +172,7 @@ export const generatePost = async (req: AuthRequest, res: Response): Promise<voi
         const ai = new GoogleGenAI({ apiKey });
 
         let content = "";
-        let imagePrompt = prompt;
+        let imagePrompt = sanitizedPrompt;
         let generatedSuccessfully = false;
 
         const envModel = process.env.GEMINI_MODEL;
@@ -179,7 +185,7 @@ export const generatePost = async (req: AuthRequest, res: Response): Promise<voi
                 const textResponse = await ai.models.generateContent({
                     model: modelName,
                     contents: `You are an expert AI social media content strategist and visual prompt architect.
-Generate an engaging, high-performing social media post based on this request: "${prompt}".
+Generate an engaging, high-performing social media post based on this request: "${sanitizedPrompt}".
 
 Requirements:
 1. "content": Write a comprehensive, detailed, and captivating post between 100 and 200 words. Do NOT write short 1-2 sentence posts. Include a compelling hook, detailed insights or narrative, actionable takeaways, a clear call to action (CTA), and 3-5 trending hashtags. Make it a LONG and detailed post.
@@ -283,6 +289,11 @@ export const getGenerations = async (req: AuthRequest, res: Response): Promise<v
 export const deleteGeneration = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid generation ID format." });
+            return;
+        }
+
         const generation = await Generation.findOne({ _id: id, user: req.user._id });
 
         if (!generation) {
@@ -309,6 +320,10 @@ export const deleteGeneration = async (req: AuthRequest, res: Response): Promise
         console.log(`🗑️ [GENERATION DELETED] Generation ID: ${id}`);
         res.json({ message: "Generation deleted successfully", id });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid generation ID format." });
+            return;
+        }
         console.error("Delete Generation Error:", error);
         res.status(500).json({ message: error?.message || "Failed to delete generation" });
     }

@@ -16,10 +16,13 @@ export const generateAiIdeas = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
+        const cleanString = (val: any, maxLen = 200) =>
+            typeof val === "string" ? val.trim().slice(0, maxLen).replace(/[\u0000-\u001F\u007F-\u009F]/g, "") : "";
+
         const apiKey = process.env.GEMINI_API_KEY;
-        const biz = businessType?.trim() || "General Business";
-        const aud = targetAudience?.trim() || "Target Audience";
-        const top = topic?.trim() || "Growth & Engagement";
+        const biz = cleanString(businessType) || "General Business";
+        const aud = cleanString(targetAudience) || "Target Audience";
+        const top = cleanString(topic) || "Growth & Engagement";
 
         if (!apiKey) {
             const fallbackIdeas = [
@@ -204,6 +207,11 @@ export const createIdea = async (req: AuthRequest, res: Response): Promise<void>
 export const updateIdea = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid idea ID format." });
+            return;
+        }
+
         const { title, description, columnId, images, tags } = req.body;
 
         const idea = await Idea.findOne({ _id: id, user: req.user._id });
@@ -223,6 +231,10 @@ export const updateIdea = async (req: AuthRequest, res: Response): Promise<void>
 
         res.status(200).json(idea);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid idea ID format." });
+            return;
+        }
         console.error("Update Idea Error:", error);
         res.status(500).json({ message: error?.message || "Failed to update content idea" });
     }
@@ -233,6 +245,10 @@ export const updateIdea = async (req: AuthRequest, res: Response): Promise<void>
 export const deleteIdea = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid idea ID format." });
+            return;
+        }
 
         const idea = await Idea.findOneAndDelete({ _id: id, user: req.user._id });
 
@@ -243,6 +259,10 @@ export const deleteIdea = async (req: AuthRequest, res: Response): Promise<void>
 
         res.status(200).json({ message: "Content idea deleted successfully.", id });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid idea ID format." });
+            return;
+        }
         console.error("Delete Idea Error:", error);
         res.status(500).json({ message: error?.message || "Failed to delete content idea" });
     }
@@ -287,8 +307,8 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
     try {
         const { content, action } = req.body;
 
-        if (!content || !action) {
-            res.status(400).json({ message: "Content and action are required." });
+        if (!content || !action || typeof content !== "string" || typeof action !== "string") {
+            res.status(400).json({ message: "Content and action are required and must be strings." });
             return;
         }
 
@@ -298,10 +318,12 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
+        const sanitizedContent = content.trim().slice(0, 5000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
+
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
             console.log(`✅ [MODIFY AI PROVIDER] Modified content via Local Fallback Engine (No API Key configured)`);
-            const modifiedContent = fallbackAiTransform(content, action);
+            const modifiedContent = fallbackAiTransform(sanitizedContent, action);
             res.status(200).json({ modifiedContent });
             return;
         }
@@ -310,11 +332,11 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
         let prompt = "";
 
         if (action === "grammar") {
-            prompt = `Correct the grammar and spelling of the following text. Do not change the meaning or tone. Only output the corrected text. Do not include markdown codeblocks or quotes around the text:\n\n${content}`;
+            prompt = `Correct the grammar and spelling of the following text. Do not change the meaning or tone. Only output the corrected text. Do not include markdown codeblocks or quotes around the text:\n\n${sanitizedContent}`;
         } else if (action === "longer") {
-            prompt = `Expand on the following text to make it longer and more detailed. Add relevant details and context while maintaining the original meaning. Only output the expanded text. Do not include markdown codeblocks or quotes around the text:\n\n${content}`;
+            prompt = `Expand on the following text to make it longer and more detailed. Add relevant details and context while maintaining the original meaning. Only output the expanded text. Do not include markdown codeblocks or quotes around the text:\n\n${sanitizedContent}`;
         } else if (action === "shorter") {
-            prompt = `Summarize the following text to make it shorter and more concise. Keep the core message intact. Only output the shortened text. Do not include markdown codeblocks or quotes around the text:\n\n${content}`;
+            prompt = `Summarize the following text to make it shorter and more concise. Keep the core message intact. Only output the shortened text. Do not include markdown codeblocks or quotes around the text:\n\n${sanitizedContent}`;
         } else {
             res.status(400).json({ message: "Invalid action." });
             return;

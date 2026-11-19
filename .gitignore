@@ -41,6 +41,8 @@ Thumbs.db
 .cache/
 *.tmp
 *.bak
+security-audit-skill/
+.security-audit-skill/
 
 
 # Markdown file

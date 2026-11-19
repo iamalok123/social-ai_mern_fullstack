@@ -46,7 +46,13 @@ export const addAccount = async (req: AuthRequest, res: Response): Promise<void>
 // DELETE /api/accounts/:id
 export const disconnectAccount = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const account = await Account.findOne({ _id: req.params.id, user: req.user._id });
+        const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
+
+        const account = await Account.findOne({ _id: id, user: req.user._id });
         if (!account) {
             res.status(404).json({ message: "Account not found" });
             return;
@@ -65,6 +71,10 @@ export const disconnectAccount = async (req: AuthRequest, res: Response): Promis
         await account.deleteOne();
         res.json({ message: "Account disconnected successfully" });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
         res.status(500).json({ message: error?.message || "Server error" });
     }
 };
@@ -73,7 +83,13 @@ export const disconnectAccount = async (req: AuthRequest, res: Response): Promis
 // GET /api/accounts/:id/health
 export const getAccountHealth = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const account = await Account.findOne({ _id: req.params.id, user: req.user._id });
+        const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
+
+        const account = await Account.findOne({ _id: id, user: req.user._id });
         if (!account || !account.zernioAccountId) {
             res.status(404).json({ message: "Account not found or not connected to Zernio" });
             return;
@@ -85,6 +101,10 @@ export const getAccountHealth = async (req: AuthRequest, res: Response): Promise
 
         res.json((result.data as any) || result);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
         res.status(500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch account health" });
     }
 };
@@ -115,6 +135,10 @@ export const searchInstagramAudio = async (req: AuthRequest, res: Response): Pro
 
         res.json(response.data);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message;
         if (/instagram_audio_requires_facebook_login/i.test(msg)) {
             res.status(400).json({
@@ -150,6 +174,10 @@ export const getInstagramAudioItem = async (req: AuthRequest, res: Response): Pr
 
         res.json(response.data);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
         res.status(error?.response?.status || 500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch audio item" });
     }
 };

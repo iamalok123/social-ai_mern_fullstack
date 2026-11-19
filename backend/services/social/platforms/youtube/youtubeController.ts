@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
 import axios from "axios";
 import { AuthRequest } from "../../../../middlewares/authMiddleware.js";
 import { Account } from "../../../../models/Account.js";
@@ -37,6 +38,10 @@ export const getYoutubePlaylists = async (req: AuthRequest, res: Response): Prom
 
         res.json(response.data);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid account ID format." });
+            return;
+        }
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to fetch YouTube playlists";
         res.status(error?.response?.status || 500).json({ message: msg });
     }
@@ -50,6 +55,11 @@ export const editYoutubePostDescription = async (req: AuthRequest, res: Response
     try {
         const { id } = req.params;
         const { content } = req.body;
+
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
 
         if (typeof content !== "string") {
             res.status(400).json({ message: "Content (description) is required." });
@@ -104,6 +114,10 @@ export const editYoutubePostDescription = async (req: AuthRequest, res: Response
             message: response.data?.message || "YouTube post edited successfully"
         });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to edit YouTube video description";
         res.status(error?.response?.status || 500).json({ message: msg });
     }

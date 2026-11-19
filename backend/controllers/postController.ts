@@ -166,15 +166,32 @@ export const schedulePost = async (req: AuthRequest, res: Response): Promise<voi
 export const deletePost = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
         const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            if (typeof res.status === "function") {
+                res.status(400).json({ message: "Invalid post ID format." });
+            } else {
+                res.json({ message: "Invalid post ID format." });
+            }
+            return;
+        }
+
         const post = await Post.findOne({ _id: id, user: req.user._id });
 
         if (!post) {
-            res.status(404).json({ message: "Post not found" });
+            if (typeof res.status === "function") {
+                res.status(404).json({ message: "Post not found" });
+            } else {
+                res.json({ message: "Post not found" });
+            }
             return;
         }
 
         if (post.status === "published") {
-            res.status(400).json({ message: "Published posts cannot be deleted." });
+            if (typeof res.status === "function") {
+                res.status(400).json({ message: "Published posts cannot be deleted." });
+            } else {
+                res.json({ message: "Published posts cannot be deleted." });
+            }
             return;
         }
 
@@ -208,6 +225,14 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
         console.log(`🗑️ [SCHEDULED POST DELETED] Post ID: ${id}`);
         res.json({ message: "Scheduled post deleted successfully", id });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            if (typeof res.status === "function") {
+                res.status(400).json({ message: "Invalid post ID format." });
+            } else {
+                res.json({ message: "Invalid post ID format." });
+            }
+            return;
+        }
         console.error("Delete Post Error:", error);
         if (typeof res.status === "function") {
             res.status(500).json({ message: error?.message || "Failed to delete scheduled post" });
@@ -221,7 +246,13 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
 // GET /api/posts/:id/analytics
 export const getPostAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const post = await Post.findOne({ _id: req.params.id, user: req.user._id });
+        const { id } = req.params;
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
+
+        const post = await Post.findOne({ _id: id, user: req.user._id });
         if (!post) {
             res.status(404).json({ message: "Post not found" });
             return;
@@ -243,6 +274,10 @@ export const getPostAnalytics = async (req: AuthRequest, res: Response): Promise
 
         res.json((result.data as any) || result);
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
         res.status(500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch post analytics" });
     }
 };
@@ -289,6 +324,11 @@ export const reschedulePost = async (req: AuthRequest, res: Response): Promise<v
         const { id } = req.params;
         const { scheduledFor } = req.body;
 
+        if (!id || typeof id !== "string") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
+
         if (!scheduledFor || isNaN(new Date(scheduledFor).getTime())) {
             res.status(400).json({ message: "Valid scheduledFor date timestamp is required." });
             return;
@@ -311,6 +351,10 @@ export const reschedulePost = async (req: AuthRequest, res: Response): Promise<v
 
         res.status(200).json({ message: "Post rescheduled successfully", post });
     } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
         console.error("Reschedule Post Error:", error);
         res.status(500).json({ message: error?.message || "Failed to reschedule post" });
     }

@@ -14,9 +14,16 @@ import "./services/social/index.js";
 import { initScheduler, stopScheduler } from "./services/schedulerService.js";
 import { initMediaCleanupScheduler, stopMediaCleanupScheduler } from "./services/mediaCleanupService.js";
 import { getHealth, getHealthLive, getHealthReady } from "./controllers/healthController.js";
+import { securityHeadersMiddleware } from "./middlewares/securityHeadersMiddleware.js";
 import mongoose from "mongoose";
 
 const app = express();
+
+// Disable Express fingerprinting header
+app.disable("x-powered-by");
+
+// HTTP Security Headers (Defensive Hardening per Cloudflare Security Guidelines)
+app.use(securityHeadersMiddleware);
 
 // Connect to DB
 await connectDB();
@@ -64,7 +71,8 @@ app.get('/health/live', getHealthLive);
 app.get('/health/ready', getHealthReady);
 
 app.use(generalLimiter);
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 
 const port = process.env.PORT || 3000;
 
@@ -79,10 +87,6 @@ app.use("/api/posts", postRouter);
 app.use("/api/platforms", platformRouter);
 app.use("/api/ideas", ideaRouter);
 app.use("/api/activity", activityRouter);
-
-// Initialize Schedulers
-initScheduler();
-initMediaCleanupScheduler();
 
 // Global Error Handler
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -108,6 +112,10 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 if (process.env.NODE_ENV !== "test") {
+    // Initialize Schedulers
+    initScheduler();
+    initMediaCleanupScheduler();
+
     const server = app.listen(port, () => {
         console.log(`Server is running at http://localhost:${port}`);
     });
