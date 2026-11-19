@@ -292,6 +292,12 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
+        const validActions = ["grammar", "longer", "shorter"];
+        if (!validActions.includes(action)) {
+            res.status(400).json({ message: "Invalid action. Supported actions are: grammar, longer, shorter." });
+            return;
+        }
+
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) {
             console.log(`✅ [MODIFY AI PROVIDER] Modified content via Local Fallback Engine (No API Key configured)`);
