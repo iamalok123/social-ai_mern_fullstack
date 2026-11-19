@@ -12,6 +12,10 @@ try {
 
 const connectDB = async () => {
     try {
+        if (process.env.NODE_ENV === "test" && !process.env.MONGODB_URL) {
+            console.warn("⚠️ [DB] Test environment detected without MONGODB_URL. Skipping direct DB connection.");
+            return;
+        }
         const mongoUri = process.env.MONGODB_URL;
         if (!mongoUri) {
             throw new Error("MongoDB connection URI is missing. Please set MONGODB_URL in your .env file.");
@@ -19,10 +23,18 @@ const connectDB = async () => {
         mongoose.connection.on("connected", () => {
             console.log('MongoDB connected');
         });
+        mongoose.connection.on("error", (err) => {
+            console.error('⚠️ [DB] MongoDB connection error:', err?.message || err);
+        });
+        mongoose.connection.on("disconnected", () => {
+            console.warn('⚠️ [DB] MongoDB disconnected.');
+        });
         await mongoose.connect(mongoUri);
     } catch (error: any) {
         console.error("MongoDB Connection Error:", error.message || error);
-        process.exit(1);
+        if (process.env.NODE_ENV !== "test") {
+            process.exit(1);
+        }
     }
 }
 

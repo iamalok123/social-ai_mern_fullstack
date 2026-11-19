@@ -155,7 +155,7 @@ export const syncAccounts = async (req: AuthRequest, res: Response): Promise<voi
             };
 
             const account = await Account.findOneAndUpdate(
-                { zernioAccountId: zid },
+                { zernioAccountId: zid, user: req.user._id },
                 {
                     user: req.user._id,
                     platform: normalizedPlatform,

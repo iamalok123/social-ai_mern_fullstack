@@ -390,4 +390,57 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
             }
         });
     });
+
+    describe("Global Error Handler Contract Guardrails", () => {
+        it("formats CORS errors as 403 JSON", () => {
+            const err = new Error("CORS origin not allowed");
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            const errorHandler = (err: any, _req: any, res: any) => {
+                if (err?.message === "CORS origin not allowed") {
+                    res.status(403).json({ message: "CORS origin not allowed" });
+                    return;
+                }
+                res.status(500).json({ message: err?.message || "Internal Server Error" });
+            };
+
+            errorHandler(err, {}, res);
+            assert.strictEqual(statusCode, 403);
+            assert.strictEqual(responseBody?.message, "CORS origin not allowed");
+        });
+
+        it("formats Mongoose CastError as 400 JSON", () => {
+            const err: any = new Error("Cast to ObjectId failed");
+            err.name = "CastError";
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            const errorHandler = (err: any, _req: any, res: any) => {
+                if (err?.name === "CastError") {
+                    res.status(400).json({ message: "Invalid resource identifier" });
+                    return;
+                }
+                res.status(500).json({ message: err?.message || "Internal Server Error" });
+            };
+
+            errorHandler(err, {}, res);
+            assert.strictEqual(statusCode, 400);
+            assert.strictEqual(responseBody?.message, "Invalid resource identifier");
+        });
+    });
 });

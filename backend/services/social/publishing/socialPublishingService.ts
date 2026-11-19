@@ -282,12 +282,16 @@ export async function publishPost(post: any): Promise<PublishResult> {
 
         await post.save();
 
-        await ActivityLog.create({
-            user: post.user,
-            actionType: "POST_FAILED",
-            description: `Failed to publish post: ${errorMsg}`,
-            relatedPost: post._id,
-        });
+        try {
+            await ActivityLog.create({
+                user: post.user,
+                actionType: "POST_FAILED",
+                description: `Failed to publish post: ${errorMsg}`,
+                relatedPost: post._id,
+            });
+        } catch (logErr) {
+            console.warn("⚠️ [PUBLISHER] Failed to write failure ActivityLog:", logErr);
+        }
 
         return {
             success: false,

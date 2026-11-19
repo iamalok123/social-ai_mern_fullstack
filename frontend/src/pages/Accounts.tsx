@@ -27,7 +27,7 @@ const Accounts = () => {
             }
 
             const { data } = await api.get(API_PATHS.ACCOUNTS.GET_ALL);
-            setAccounts(data);
+            setAccounts(Array.isArray(data) ? data : []);
         } catch (error: any) {
             if (error?.response?.status !== 401) {
                 toast.error(error.response?.data?.message || "Failed to fetch accounts");

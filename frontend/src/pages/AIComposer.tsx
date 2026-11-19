@@ -45,8 +45,8 @@ const AIComposer = () => {
 
     const fetchGenerations = async () => {
         try {
-            const { data } = await api.get(API_PATHS.POSTS.GET_GENERATIONS)
-            setGenerations(data)
+            const { data } = await api.get(API_PATHS.POSTS.GET_GENERATIONS);
+            setGenerations(Array.isArray(data) ? data : []);
         } catch (error: any) {
             toast.error(error?.response?.data?.message || error?.message);
         }

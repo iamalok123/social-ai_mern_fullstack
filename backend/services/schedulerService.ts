@@ -77,11 +77,23 @@ export const evaluateScheduledPosts = async () => {
     }
 };
 
+let cronTask: any = null;
+
 export const initScheduler = () => {
     console.log("Scheduler service initialized");
-    cron.schedule("* * * * *", async () => {
-        await evaluateScheduledPosts();
-    });
+    if (!cronTask) {
+        cronTask = cron.schedule("* * * * *", async () => {
+            await evaluateScheduledPosts();
+        });
+    }
+};
+
+export const stopScheduler = () => {
+    if (cronTask) {
+        cronTask.stop();
+        cronTask = null;
+        console.log("Scheduler service stopped");
+    }
 };
 
 

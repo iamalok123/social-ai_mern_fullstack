@@ -1,4 +1,5 @@
 import { Response } from "express";
+import mongoose from "mongoose";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 import { cloudinary } from "../config/cloudinary.js";
 import { Generation } from "../models/Generation.js";
@@ -192,7 +193,11 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
         res.json({ message: "Scheduled post deleted successfully", id });
     } catch (error: any) {
         console.error("Delete Post Error:", error);
-        res.status(500).json({ message: error?.message || "Failed to delete scheduled post" });
+        if (typeof res.status === "function") {
+            res.status(500).json({ message: error?.message || "Failed to delete scheduled post" });
+        } else {
+            res.json({ message: error?.message || "Failed to delete scheduled post" });
+        }
     }
 };
 

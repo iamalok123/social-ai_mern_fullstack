@@ -1,7 +1,7 @@
 import axios from "axios";
 import { toast } from "sonner";
 
-export const BASE_URL = import.meta.env.VITE_BACKEND_URL || import.meta.env.BACKEND_URL || "http://localhost:3000";
+export const BASE_URL = (import.meta.env.VITE_BACKEND_URL || import.meta.env.BACKEND_URL || "http://localhost:3000").replace(/\/$/, "");
 
 export const API_PATHS = {
     AUTH: {
@@ -76,7 +76,7 @@ api.interceptors.response.use(
         const url = error?.config?.url || "";
 
         // Skip interceptor redirect for normal login/register attempt credential failures
-        const isAuthAttempt = url.includes("/api/auth/login") || url.includes("/api/auth/register");
+        const isAuthAttempt = url.includes("/api/auth/login") || url.includes("/api/auth/register") || url.includes("/api/auth/google");
 
         if (status === 401 && !isAuthAttempt) {
             // Clean up stored session

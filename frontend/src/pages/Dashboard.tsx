@@ -35,13 +35,15 @@ const Dashboard = () => {
                     api.get(API_PATHS.ACCOUNTS.GET_ALL), 
                     api.get(API_PATHS.ACTIVITY.GET_ALL)
                 ]);
-                const posts = postsRes.data;
+                const posts = Array.isArray(postsRes.data) ? postsRes.data : [];
+                const accounts = Array.isArray(accountsRes.data) ? accountsRes.data : [];
+                const activityList = Array.isArray(activityRes.data) ? activityRes.data : [];
                 setStats({
                     scheduled: posts.filter((p: any) => p.status === 'scheduled').length,
                     published: posts.filter((p: any) => p.status === 'published').length,
-                    connectedAccounts: accountsRes.data.filter((a: any) => a.status === 'connected').length,
-                })
-                setActivities(activityRes.data)
+                    connectedAccounts: accounts.filter((a: any) => a.status === 'connected').length,
+                });
+                setActivities(activityList);
             } catch (error: any) {
                 if (error?.response?.status !== 401) {
                     console.error("Error fetching dashboard data", error);

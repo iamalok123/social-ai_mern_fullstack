@@ -11,7 +11,8 @@ import activityRouter from "./routes/activityRoutes.js";
 import ideaRouter from "./routes/ideaRoutes.js";
 import platformRouter from "./routes/platformRoutes.js";
 import "./services/social/index.js";
-import { initScheduler } from "./services/schedulerService.js";
+import { initScheduler, stopScheduler } from "./services/schedulerService.js";
+import mongoose from "mongoose";
 
 const app = express();
 
@@ -82,14 +83,54 @@ initScheduler();
 
 // Global Error Handler
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    console.error(err);
-    res.status(500).send(err?.response?.data?.message || err?.message);
+    console.error("Global Error Handler caught:", err?.message || err);
+
+    if (err?.message === "CORS origin not allowed") {
+        res.status(403).json({ message: "CORS origin not allowed" });
+        return;
+    }
+
+    if (err?.name === "CastError") {
+        res.status(400).json({ message: "Invalid resource identifier" });
+        return;
+    }
+
+    if (err?.name === "ValidationError") {
+        res.status(400).json({ message: err?.message || "Validation error" });
+        return;
+    }
+
+    const statusCode = err?.status || err?.statusCode || 500;
+    res.status(statusCode).json({ message: err?.response?.data?.message || err?.message || "Internal Server Error" });
 });
 
 if (process.env.NODE_ENV !== "test") {
-    app.listen(port, () => {
+    const server = app.listen(port, () => {
         console.log(`Server is running at http://localhost:${port}`);
     });
+
+    const gracefulShutdown = async (signal: string) => {
+        console.log(`Received ${signal}. Starting graceful shutdown...`);
+        stopScheduler();
+        server.close(async () => {
+            console.log("HTTP server closed.");
+            try {
+                await mongoose.connection.close(false);
+                console.log("MongoDB connection closed.");
+            } catch (closeErr) {
+                console.error("Error closing MongoDB connection:", closeErr);
+            }
+            process.exit(0);
+        });
+
+        setTimeout(() => {
+            console.error("Graceful shutdown timeout exceeded. Forcing exit.");
+            process.exit(1);
+        }, 10000).unref();
+    };
+
+    process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+    process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 }
 
 export default app;
