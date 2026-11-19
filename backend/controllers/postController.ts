@@ -281,3 +281,37 @@ export const getSignedUploadUrl = async (_req: AuthRequest, res: Response): Prom
         res.status(500).json({ message: error?.message || "Failed to generate signed upload URL" });
     }
 };
+
+// Reschedule an upcoming post to a new date/time (e.g. via interactive calendar drag-and-drop)
+// PATCH /api/posts/:id/reschedule
+export const reschedulePost = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const { id } = req.params;
+        const { scheduledFor } = req.body;
+
+        if (!scheduledFor || isNaN(new Date(scheduledFor).getTime())) {
+            res.status(400).json({ message: "Valid scheduledFor date timestamp is required." });
+            return;
+        }
+
+        const post = await Post.findOne({ _id: id, user: req.user._id });
+        if (!post) {
+            res.status(404).json({ message: "Post not found." });
+            return;
+        }
+
+        if (post.status === "published") {
+            res.status(400).json({ message: "Cannot reschedule an already published post." });
+            return;
+        }
+
+        post.scheduledFor = new Date(scheduledFor);
+        post.status = "scheduled";
+        await post.save();
+
+        res.status(200).json({ message: "Post rescheduled successfully", post });
+    } catch (error: any) {
+        console.error("Reschedule Post Error:", error);
+        res.status(500).json({ message: error?.message || "Failed to reschedule post" });
+    }
+};

@@ -36,6 +36,7 @@ export const API_PATHS = {
         SCHEDULE: "/api/posts",
         SIGNED_UPLOAD_URL: "/api/posts/signed-upload-url",
         DELETE: (id: string) => `/api/posts/${id}`,
+        RESCHEDULE: (id: string) => `/api/posts/${id}/reschedule`,
         ANALYTICS: (id: string) => `/api/posts/${id}/analytics`,
         GENERATE: "/api/posts/generate",
         GENERATE_VARIATIONS: "/api/posts/generate-variations",

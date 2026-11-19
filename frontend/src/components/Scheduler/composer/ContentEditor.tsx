@@ -1,6 +1,7 @@
-import React from "react";
-import { ZapIcon, ArrowRightIcon, AlertCircleIcon } from "lucide-react";
+import React, { useState } from "react";
+import { ZapIcon, ArrowRightIcon, AlertCircleIcon, HashIcon } from "lucide-react";
 import { calculateTwitterLength } from "../../../utils/schedulerUtils";
+import HashtagVaultDrawer from "./HashtagVaultDrawer";
 
 interface ContentEditorProps {
     content: string;
@@ -17,6 +18,7 @@ export const ContentEditor: React.FC<ContentEditorProps> = ({
     firstComment,
     onMoveLinkToFirstComment,
 }) => {
+    const [isVaultOpen, setIsVaultOpen] = useState(false);
     const isTwitterSelected = selectedPlatforms.includes("twitter");
     const isLinkedInSelected = selectedPlatforms.includes("linkedin");
     const isFacebookSelected = selectedPlatforms.includes("facebook");
@@ -25,9 +27,20 @@ export const ContentEditor: React.FC<ContentEditorProps> = ({
     return (
         <div className="md:col-span-7 flex flex-col">
             <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-                    Content
-                </label>
+                <div className="flex items-center gap-2">
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                        Content
+                    </label>
+                    <button
+                        type="button"
+                        onClick={() => setIsVaultOpen(true)}
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-[10px] font-semibold text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60 transition-colors cursor-pointer"
+                        title="Open Hashtag Vault & Platform Tag Recommender"
+                    >
+                        <HashIcon className="size-3 text-purple-600 dark:text-purple-400" />
+                        <span>Hashtag Vault</span>
+                    </button>
+                </div>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end">
                     {/* LinkedIn Hook & Fold Indicator */}
                     {isLinkedInSelected &&
@@ -159,6 +172,15 @@ export const ContentEditor: React.FC<ContentEditorProps> = ({
                     Content exceeds LinkedIn 3,000 character limit by {content.length - 3000} char(s).
                 </p>
             )}
+
+            {/* Hashtag Vault & Platform Tag Recommender Drawer Modal */}
+            <HashtagVaultDrawer
+                isOpen={isVaultOpen}
+                onClose={() => setIsVaultOpen(false)}
+                content={content}
+                onContentChange={onChange}
+                selectedPlatforms={selectedPlatforms}
+            />
         </div>
     );
 };

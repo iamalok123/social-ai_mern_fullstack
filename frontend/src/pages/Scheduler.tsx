@@ -18,6 +18,7 @@ import DeleteConfirmModal from "../components/Scheduler/modals/DeleteConfirmModa
 import PostAnalyticsModal from "../components/Scheduler/modals/PostAnalyticsModal";
 import EditYoutubeDescriptionModal from "../components/Scheduler/modals/EditYoutubeDescriptionModal";
 import MediaLightboxModal from "../components/Scheduler/modals/MediaLightboxModal";
+import PostCalendarView from "../components/Scheduler/calendar/PostCalendarView";
 import { exportPostsToICalendar } from "../utils/calendarExportUtils";
 
 import { useSchedulerMedia, usePlatformOptions, useSchedulerValidation } from "../hooks";
@@ -26,7 +27,7 @@ const Scheduler = () => {
     const { user } = useAuth();
     const location = useLocation();
 
-    const [activeTab, setActiveTab] = useState<"create" | "history">("create");
+    const [activeTab, setActiveTab] = useState<"create" | "history" | "calendar">("create");
     const [posts, setPosts] = useState<Post[]>([]);
 
     const [content, setContent] = useState("");
@@ -58,6 +59,8 @@ const Scheduler = () => {
         handleAddFiles,
         handleRemoveFile,
         handleRemoveExistingMedia,
+        handleReorderFiles,
+        handleReorderExistingUrls,
         handleClearAllMedia,
         handleDragOver,
         handleDragLeave,
@@ -512,6 +515,29 @@ const Scheduler = () => {
         toast.success("Duplicated post into Composer as new draft!");
     };
 
+    const handleReschedulePost = async (postId: string, newScheduledFor: string) => {
+        try {
+            await api.patch(API_PATHS.POSTS.RESCHEDULE(postId), {
+                scheduledFor: newScheduledFor,
+            });
+            setPosts((prev) =>
+                prev.map((p) => (p._id === postId ? { ...p, scheduledFor: newScheduledFor, status: "scheduled" } : p))
+            );
+            toast.success("Post rescheduled successfully!");
+        } catch (err: any) {
+            toast.error(err.response?.data?.message || "Failed to reschedule post");
+        }
+    };
+
+    const handleCreateForDate = (dateStr: string) => {
+        setScheduledDate(dateStr);
+        if (!scheduledTime) {
+            setScheduledTime("09:00");
+        }
+        setActiveTab("create");
+        toast.info(`Drafting post for ${dateStr} at ${scheduledTime || "09:00"}`);
+    };
+
     return (
         <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
             {/* Header Portal for Toggle Buttons & Calendar Export */}
@@ -686,6 +712,16 @@ const Scheduler = () => {
                 />
             )}
 
+            {/* TAB 3: CALENDAR VIEW */}
+            {activeTab === "calendar" && (
+                <PostCalendarView
+                    posts={posts}
+                    onReschedulePost={handleReschedulePost}
+                    onCreateForDate={handleCreateForDate}
+                    onPreviewMedia={setPreviewModalMedia}
+                />
+            )}
+
             {/* DELETE CONFIRMATION MODAL (FOR UPCOMING / SCHEDULED POSTS ONLY) */}
             <DeleteConfirmModal
                 post={deleteConfirmPost}
@@ -709,6 +745,8 @@ const Scheduler = () => {
                 existingMediaUrls={existingMediaUrls}
                 onRemoveFile={handleRemoveFile}
                 onRemoveExistingUrl={handleRemoveExistingMedia}
+                onReorderFiles={handleReorderFiles}
+                onReorderExistingUrls={handleReorderExistingUrls}
                 onAddFiles={(files) => handleAddFiles(files, maxAllowedImages, isTwitterSelected)}
                 maxAllowed={maxAllowedImages}
                 platformName={getActivePlatformDisplayName(

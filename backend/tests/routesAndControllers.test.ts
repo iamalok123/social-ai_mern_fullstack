@@ -3,7 +3,7 @@ import assert from "node:assert";
 import "../services/social/index.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
 import { getAllPlatforms, getPlatformById } from "../controllers/platformController.js";
-import { getPosts, deletePost, getPostAnalytics } from "../controllers/postController.js";
+import { getPosts, deletePost, getPostAnalytics, reschedulePost } from "../controllers/postController.js";
 import { searchInstagramAudio, getAccountHealth } from "../controllers/accountController.js";
 import { generateAuthUrl, syncAccounts } from "../controllers/socialAuthController.js";
 import zernio from "../config/zernio.js";
@@ -668,6 +668,123 @@ describe("Routes, Controllers & Middlewares Test Suite", () => {
             } finally {
                 (zernio.accounts as any).listAccounts = originalListAccounts;
                 (Account as any).findOneAndUpdate = originalFindOneAndUpdate;
+            }
+        });
+    });
+
+    describe("reschedulePost controller", () => {
+        it("rejects invalid or missing scheduledFor timestamp", async () => {
+            let statusCode = 200;
+            let responseBody: any = null;
+            const req: any = {
+                params: { id: "post_123" },
+                body: { scheduledFor: "not-a-valid-date" },
+                user: { _id: "user_123" }
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            await reschedulePost(req, res);
+            assert.strictEqual(statusCode, 400);
+            assert.strictEqual(responseBody?.message, "Valid scheduledFor date timestamp is required.");
+        });
+
+        it("returns 404 when post does not exist or tenant mismatch", async () => {
+            const originalFindOne = Post.findOne;
+            (Post as any).findOne = async () => null;
+
+            let statusCode = 200;
+            let responseBody: any = null;
+            const req: any = {
+                params: { id: "post_404" },
+                body: { scheduledFor: new Date(Date.now() + 86400000).toISOString() },
+                user: { _id: "user_123" }
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            try {
+                await reschedulePost(req, res);
+                assert.strictEqual(statusCode, 404);
+                assert.strictEqual(responseBody?.message, "Post not found.");
+            } finally {
+                (Post as any).findOne = originalFindOne;
+            }
+        });
+
+        it("rejects rescheduling an already published post", async () => {
+            const originalFindOne = Post.findOne;
+            (Post as any).findOne = async () => ({
+                _id: "post_published",
+                status: "published",
+                scheduledFor: new Date()
+            });
+
+            let statusCode = 200;
+            let responseBody: any = null;
+            const req: any = {
+                params: { id: "post_published" },
+                body: { scheduledFor: new Date(Date.now() + 86400000).toISOString() },
+                user: { _id: "user_123" }
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            try {
+                await reschedulePost(req, res);
+                assert.strictEqual(statusCode, 400);
+                assert.strictEqual(responseBody?.message, "Cannot reschedule an already published post.");
+            } finally {
+                (Post as any).findOne = originalFindOne;
+            }
+        });
+
+        it("successfully updates scheduledFor and status to scheduled", async () => {
+            const originalFindOne = Post.findOne;
+            let saved = false;
+            const mockPost: any = {
+                _id: "post_valid",
+                status: "failed",
+                scheduledFor: new Date("2026-01-01T10:00:00.000Z"),
+                save: async () => { saved = true; }
+            };
+            (Post as any).findOne = async () => mockPost;
+
+            let statusCode = 200;
+            let responseBody: any = null;
+            const newDate = new Date(Date.now() + 86400000).toISOString();
+            const req: any = {
+                params: { id: "post_valid" },
+                body: { scheduledFor: newDate },
+                user: { _id: "user_123" }
+            };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            try {
+                await reschedulePost(req, res);
+                assert.strictEqual(statusCode, 200);
+                assert.strictEqual(saved, true);
+                assert.strictEqual(mockPost.status, "scheduled");
+                assert.strictEqual(responseBody?.message, "Post rescheduled successfully");
+            } finally {
+                (Post as any).findOne = originalFindOne;
             }
         });
     });

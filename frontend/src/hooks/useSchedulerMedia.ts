@@ -22,6 +22,8 @@ export interface UseSchedulerMediaReturn {
     handleAddFiles: (newFiles: FileList | File[], maxAllowedImages: number, isTwitterSelected: boolean) => void;
     handleRemoveFile: (index: number) => void;
     handleRemoveExistingMedia: (index: number) => void;
+    handleReorderFiles: (fromIndex: number, toIndex: number) => void;
+    handleReorderExistingUrls: (fromIndex: number, toIndex: number) => void;
     handleClearAllMedia: () => void;
     handleDragOver: (e: React.DragEvent) => void;
     handleDragLeave: (e: React.DragEvent) => void;
@@ -83,6 +85,26 @@ export const useSchedulerMedia = (): UseSchedulerMediaReturn => {
 
     const handleRemoveExistingMedia = useCallback((index: number) => {
         setExistingMediaUrls((prev) => prev.filter((_, i) => i !== index));
+    }, []);
+
+    const handleReorderFiles = useCallback((fromIndex: number, toIndex: number) => {
+        setMediaFiles((prev) => {
+            if (fromIndex < 0 || fromIndex >= prev.length || toIndex < 0 || toIndex >= prev.length) return prev;
+            const updated = [...prev];
+            const [moved] = updated.splice(fromIndex, 1);
+            updated.splice(toIndex, 0, moved);
+            return updated;
+        });
+    }, []);
+
+    const handleReorderExistingUrls = useCallback((fromIndex: number, toIndex: number) => {
+        setExistingMediaUrls((prev) => {
+            if (fromIndex < 0 || fromIndex >= prev.length || toIndex < 0 || toIndex >= prev.length) return prev;
+            const updated = [...prev];
+            const [moved] = updated.splice(fromIndex, 1);
+            updated.splice(toIndex, 0, moved);
+            return updated;
+        });
     }, []);
 
     const handleAddFiles = useCallback((newFiles: FileList | File[], maxAllowedImages: number, isTwitterSelected: boolean) => {
@@ -171,6 +193,8 @@ export const useSchedulerMedia = (): UseSchedulerMediaReturn => {
         handleAddFiles,
         handleRemoveFile,
         handleRemoveExistingMedia,
+        handleReorderFiles,
+        handleReorderExistingUrls,
         handleClearAllMedia,
         handleDragOver,
         handleDragLeave,

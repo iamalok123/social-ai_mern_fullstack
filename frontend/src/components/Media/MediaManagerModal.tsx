@@ -5,7 +5,10 @@ import {
     Trash2Icon,
     UploadCloudIcon,
     ImageIcon,
-    LayersIcon
+    LayersIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    GripVerticalIcon
 } from "lucide-react";
 
 export interface MediaManagerModalProps {
@@ -16,6 +19,8 @@ export interface MediaManagerModalProps {
     existingMediaUrls: string[];
     onRemoveFile: (index: number) => void;
     onRemoveExistingUrl: (index: number) => void;
+    onReorderFiles?: (fromIndex: number, toIndex: number) => void;
+    onReorderExistingUrls?: (fromIndex: number, toIndex: number) => void;
     onAddFiles: (files: FileList | File[]) => void;
     maxAllowed: number;
     platformName?: string;
@@ -30,6 +35,8 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
     existingMediaUrls,
     onRemoveFile,
     onRemoveExistingUrl,
+    onReorderFiles,
+    onReorderExistingUrls,
     onAddFiles,
     maxAllowed = 20,
     platformName = "LinkedIn",
@@ -191,113 +198,228 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                             </button>
                         </div>
                     ) : (
-                        /* Image Grid: 2 cols on mobile, 3 on tablet, 4 on desktop */
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-                            {/* Newly uploaded files */}
-                            {mediaFiles.map((file, i) => {
-                                const isVid = file.type.startsWith("video/");
-                                const blobUrl = mediaFileUrls[i];
-                                const overallIndex = i + 1;
-
-                                return (
-                                    <div
-                                        key={`modal-file-${i}`}
-                                        className="relative group rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-900 shadow-xs aspect-square sm:aspect-4/3 flex flex-col"
-                                    >
-                                        {isVid ? (
-                                            <video
-                                                src={blobUrl}
-                                                controls
-                                                playsInline
-                                                className="w-full h-full object-contain bg-black"
-                                            />
-                                        ) : (
-                                            <img
-                                                src={blobUrl}
-                                                alt={file.name}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                                            />
-                                        )}
-
-                                        {/* Number Badge */}
-                                        <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs">
-                                            #{overallIndex}
-                                        </div>
-
-                                        {/* Remove Button */}
-                                        <button
-                                            type="button"
-                                            onClick={() => onRemoveFile(i)}
-                                            className="absolute top-2 right-2 z-10 size-7 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition-all cursor-pointer shadow-md opacity-90 group-hover:opacity-100"
-                                            title="Delete image"
-                                        >
-                                            <Trash2Icon className="size-3.5" />
-                                        </button>
-
-                                        {/* Bottom File Name Tag */}
-                                        <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
-                                            <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
-                                                {file.name}
-                                            </p>
-                                            <span className="text-[9px] text-zinc-400">
-                                                {(file.size / (1024 * 1024)).toFixed(1)} MB
-                                            </span>
-                                        </div>
+                        <div className="space-y-3.5">
+                            {/* Visual Carousel Reorder Tip Banner */}
+                            {totalCount > 1 && (
+                                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-800 dark:text-sky-300">
+                                    <div className="flex items-center gap-2">
+                                        <LayersIcon className="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                                        <span>
+                                            <strong>Carousel Slide Ordering:</strong> Drag thumbnail cards or use the <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-[10px]">◀</kbd> <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-[10px]">▶</kbd> arrows to sequence your carousel slides.
+                                        </span>
                                     </div>
-                                );
-                            })}
+                                </div>
+                            )}
 
-                            {/* Pre-existing media URLs */}
-                            {existingMediaUrls.map((url, i) => {
-                                const isUrlVid = /\.(mp4|webm|mov|mkv|ogg)$/i.test(url) || url.includes("/video/upload/");
-                                const overallIndex = mediaFiles.length + i + 1;
+                            {/* Image Grid: 2 cols on mobile, 3 on tablet, 4 on desktop */}
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+                                {/* Newly uploaded files */}
+                                {mediaFiles.map((file, i) => {
+                                    const isVid = file.type.startsWith("video/");
+                                    const blobUrl = mediaFileUrls[i];
+                                    const overallIndex = i + 1;
 
-                                return (
-                                    <div
-                                        key={`modal-url-${i}`}
-                                        className="relative group rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-900 shadow-xs aspect-square sm:aspect-4/3 flex flex-col"
-                                    >
-                                        {isUrlVid ? (
-                                            <video
-                                                src={url}
-                                                controls
-                                                playsInline
-                                                className="w-full h-full object-contain bg-black"
-                                            />
-                                        ) : (
-                                            <img
-                                                src={url}
-                                                alt={`Media ${overallIndex}`}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                                            />
-                                        )}
-
-                                        {/* Number Badge */}
-                                        <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs">
-                                            #{overallIndex}
-                                        </div>
-
-                                        {/* Remove Button */}
-                                        <button
-                                            type="button"
-                                            onClick={() => onRemoveExistingUrl(i)}
-                                            className="absolute top-2 right-2 z-10 size-7 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition-all cursor-pointer shadow-md opacity-90 group-hover:opacity-100"
-                                            title="Delete image"
+                                    return (
+                                        <div
+                                            key={`modal-file-${i}`}
+                                            draggable={mediaFiles.length > 1}
+                                            onDragStart={(e) => {
+                                                e.dataTransfer.setData("text/plain", String(i));
+                                                e.dataTransfer.setData("application/type", "file");
+                                                e.dataTransfer.effectAllowed = "move";
+                                            }}
+                                            onDragOver={(e) => {
+                                                e.preventDefault();
+                                                e.dataTransfer.dropEffect = "move";
+                                            }}
+                                            onDrop={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+                                                const type = e.dataTransfer.getData("application/type");
+                                                if (type === "file" && onReorderFiles && !isNaN(fromIdx) && fromIdx !== i) {
+                                                    onReorderFiles(fromIdx, i);
+                                                }
+                                            }}
+                                            className="relative group rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-900 shadow-xs aspect-square sm:aspect-4/3 flex flex-col hover:border-sky-400 dark:hover:border-sky-600 transition-all select-none cursor-grab active:cursor-grabbing"
                                         >
-                                            <Trash2Icon className="size-3.5" />
-                                        </button>
+                                            {isVid ? (
+                                                <video
+                                                    src={blobUrl}
+                                                    controls
+                                                    playsInline
+                                                    className="w-full h-full object-contain bg-black"
+                                                />
+                                            ) : (
+                                                <img
+                                                    src={blobUrl}
+                                                    alt={file.name}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 pointer-events-none"
+                                                />
+                                            )}
 
-                                        {/* Bottom URL Tag */}
-                                        <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
-                                            <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
-                                                Online Attachment
-                                            </p>
+                                            {/* Number Badge */}
+                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs flex items-center gap-1">
+                                                <GripVerticalIcon className="size-3 text-white/70" />
+                                                <span>#{overallIndex}</span>
+                                            </div>
+
+                                            {/* Left/Right Reorder Arrows */}
+                                            {mediaFiles.length > 1 && onReorderFiles && (
+                                                <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-0.5 bg-black/75 backdrop-blur-xs rounded-lg p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === 0}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (i > 0) onReorderFiles(i, i - 1);
+                                                        }}
+                                                        className="p-1 rounded text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                                                        title="Move slide left"
+                                                    >
+                                                        <ChevronLeftIcon className="size-3" />
+                                                    </button>
+                                                    <span className="text-[9px] text-zinc-300 font-mono px-0.5">{overallIndex}</span>
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === mediaFiles.length - 1}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (i < mediaFiles.length - 1) onReorderFiles(i, i + 1);
+                                                        }}
+                                                        className="p-1 rounded text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                                                        title="Move slide right"
+                                                    >
+                                                        <ChevronRightIcon className="size-3" />
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {/* Remove Button */}
+                                            <button
+                                                type="button"
+                                                onClick={() => onRemoveFile(i)}
+                                                className="absolute top-2 right-2 z-10 size-7 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition-all cursor-pointer shadow-md opacity-90 group-hover:opacity-100"
+                                                title="Delete image"
+                                            >
+                                                <Trash2Icon className="size-3.5" />
+                                            </button>
+
+                                            {/* Bottom File Name Tag */}
+                                            <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
+                                                <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
+                                                    {file.name}
+                                                </p>
+                                                <span className="text-[9px] text-zinc-400">
+                                                    {(file.size / (1024 * 1024)).toFixed(1)} MB
+                                                </span>
+                                            </div>
                                         </div>
-                                    </div>
-                                );
-                            })}
+                                    );
+                                })}
 
-                            {/* Add More Slot Card inside the Grid */}
+                                {/* Pre-existing media URLs */}
+                                {existingMediaUrls.map((url, i) => {
+                                    const isUrlVid = /\.(mp4|webm|mov|mkv|ogg)$/i.test(url) || url.includes("/video/upload/");
+                                    const overallIndex = mediaFiles.length + i + 1;
+
+                                    return (
+                                        <div
+                                            key={`modal-url-${i}`}
+                                            draggable={existingMediaUrls.length > 1}
+                                            onDragStart={(e) => {
+                                                e.dataTransfer.setData("text/plain", String(i));
+                                                e.dataTransfer.setData("application/type", "url");
+                                                e.dataTransfer.effectAllowed = "move";
+                                            }}
+                                            onDragOver={(e) => {
+                                                e.preventDefault();
+                                                e.dataTransfer.dropEffect = "move";
+                                            }}
+                                            onDrop={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+                                                const type = e.dataTransfer.getData("application/type");
+                                                if (type === "url" && onReorderExistingUrls && !isNaN(fromIdx) && fromIdx !== i) {
+                                                    onReorderExistingUrls(fromIdx, i);
+                                                }
+                                            }}
+                                            className="relative group rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-900 shadow-xs aspect-square sm:aspect-4/3 flex flex-col hover:border-sky-400 dark:hover:border-sky-600 transition-all select-none cursor-grab active:cursor-grabbing"
+                                        >
+                                            {isUrlVid ? (
+                                                <video
+                                                    src={url}
+                                                    controls
+                                                    playsInline
+                                                    className="w-full h-full object-contain bg-black"
+                                                />
+                                            ) : (
+                                                <img
+                                                    src={url}
+                                                    alt={`Media ${overallIndex}`}
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 pointer-events-none"
+                                                />
+                                            )}
+
+                                            {/* Number Badge */}
+                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs flex items-center gap-1">
+                                                <GripVerticalIcon className="size-3 text-white/70" />
+                                                <span>#{overallIndex}</span>
+                                            </div>
+
+                                            {/* Left/Right Reorder Arrows */}
+                                            {existingMediaUrls.length > 1 && onReorderExistingUrls && (
+                                                <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 flex items-center gap-0.5 bg-black/75 backdrop-blur-xs rounded-lg p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === 0}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (i > 0) onReorderExistingUrls(i, i - 1);
+                                                        }}
+                                                        className="p-1 rounded text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                                                        title="Move slide left"
+                                                    >
+                                                        <ChevronLeftIcon className="size-3" />
+                                                    </button>
+                                                    <span className="text-[9px] text-zinc-300 font-mono px-0.5">{overallIndex}</span>
+                                                    <button
+                                                        type="button"
+                                                        disabled={i === existingMediaUrls.length - 1}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            if (i < existingMediaUrls.length - 1) onReorderExistingUrls(i, i + 1);
+                                                        }}
+                                                        className="p-1 rounded text-white hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
+                                                        title="Move slide right"
+                                                    >
+                                                        <ChevronRightIcon className="size-3" />
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {/* Remove Button */}
+                                            <button
+                                                type="button"
+                                                onClick={() => onRemoveExistingUrl(i)}
+                                                className="absolute top-2 right-2 z-10 size-7 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center transition-all cursor-pointer shadow-md opacity-90 group-hover:opacity-100"
+                                                title="Delete image"
+                                            >
+                                                <Trash2Icon className="size-3.5" />
+                                            </button>
+
+                                            {/* Bottom URL Tag */}
+                                            <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
+                                                <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
+                                                    Online Attachment
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+
+                                {/* Add More Slot Card inside the Grid */}
                             {!isMaxReached && (
                                 <button
                                     type="button"
@@ -313,6 +435,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                     </span>
                                 </button>
                             )}
+                            </div>
                         </div>
                     )}
                 </div>

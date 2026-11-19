@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { PlusCircleIcon, HistoryIcon, CalendarDaysIcon } from "lucide-react";
 
+export type SchedulerTab = "create" | "history" | "calendar";
+
 interface HeaderActionsPortalProps {
-    activeTab: "create" | "history";
-    onTabChange: (tab: "create" | "history") => void;
+    activeTab: SchedulerTab;
+    onTabChange: (tab: SchedulerTab) => void;
     postsCount: number;
     onExportCalendar?: () => void;
 }
@@ -52,6 +54,18 @@ export const HeaderActionsPortal: React.FC<HeaderActionsPortalProps> = ({
                 >
                     <PlusCircleIcon className="size-3.5 sm:size-4" />
                     Create Post
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onTabChange("calendar")}
+                    className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                        activeTab === "calendar"
+                            ? "bg-white dark:bg-zinc-800 text-slate-900 dark:text-white shadow-xs"
+                            : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                >
+                    <CalendarDaysIcon className="size-3.5 sm:size-4 text-amber-500" />
+                    Calendar
                 </button>
                 <button
                     type="button"
