@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import axios from "axios";
 import { User } from "../models/User.js";
 import bcrypt from 'bcrypt';
 import jwt from "jsonwebtoken";
@@ -104,10 +105,47 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
 // POST /api/auth/google
 export const googleAuth = async (req: Request, res: Response): Promise<void> => {
     try {
-        const { name, email, picture } = req.body;
+        const { credential, name: rawName, email: rawEmail, picture: rawPicture } = req.body;
 
-        if (!email) {
-            res.status(400).json({ message: "Email is required for Google Authentication." });
+        let email: string = "";
+        let name: string | undefined = rawName;
+        let picture: string | undefined = rawPicture;
+
+        if (credential) {
+            try {
+                // Verify Google ID Token against Google's OAuth2 tokeninfo API
+                const googleResponse = await axios.get("https://oauth2.googleapis.com/tokeninfo", {
+                    params: { id_token: credential }
+                });
+
+                const payload = googleResponse.data;
+                if (!payload || !payload.email) {
+                    res.status(401).json({ message: "Invalid Google credential token." });
+                    return;
+                }
+
+                // Verify audience if GOOGLE_CLIENT_ID is configured
+                const googleClientId = process.env.GOOGLE_CLIENT_ID;
+                if (googleClientId && payload.aud !== googleClientId) {
+                    console.warn(`⚠️ [AUTH] Google Client ID mismatch: expected ${googleClientId}, received ${payload.aud}`);
+                    res.status(401).json({ message: "Google credential audience mismatch." });
+                    return;
+                }
+
+                email = payload.email;
+                name = payload.name || payload.given_name || name;
+                picture = payload.picture || picture;
+            } catch (err: any) {
+                const errorMsg = err?.response?.data?.error_description || err?.response?.data?.error || err?.message || "Token verification failed";
+                console.error("Google Token Verification Error:", errorMsg);
+                res.status(401).json({ message: `Google authentication failed: ${errorMsg}` });
+                return;
+            }
+        } else if (rawEmail && (process.env.NODE_ENV === "test" || !process.env.GOOGLE_CLIENT_ID)) {
+            // Development / Test fallback when credential is not supplied
+            email = rawEmail;
+        } else {
+            res.status(400).json({ message: "Google credential token is required." });
             return;
         }
 

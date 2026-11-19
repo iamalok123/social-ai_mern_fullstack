@@ -268,4 +268,8 @@ const postSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// Compound indexes for fast scheduler polling and user history retrieval
+postSchema.index({ status: 1, scheduledFor: 1 });
+postSchema.index({ user: 1, scheduledFor: -1 });
+
 export const Post = mongoose.model("Post", postSchema);

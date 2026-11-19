@@ -39,9 +39,11 @@ describe("Scheduler & Publishing Lifecycle Test Suite", () => {
             });
 
             const originalFind = Post.find;
+            const originalUpdateMany = Post.updateMany;
             let resolveFirstRun: () => void;
             const blockPromise = new Promise<void>((resolve) => { resolveFirstRun = resolve; });
 
+            (Post as any).updateMany = async () => ({ modifiedCount: 0 });
             (Post as any).find = async () => {
                 await blockPromise;
                 return [];
@@ -61,6 +63,42 @@ describe("Scheduler & Publishing Lifecycle Test Suite", () => {
                 const firstResult = await firstPromise;
                 assert.strictEqual(firstResult.count, 0);
             } finally {
+                (Post as any).find = originalFind;
+                (Post as any).updateMany = originalUpdateMany;
+                Object.defineProperty(mongoose.connection, "readyState", {
+                    value: originalReadyState,
+                    configurable: true
+                });
+            }
+        });
+
+        it("automatically recovers orphaned posts stuck in 'publishing' for > 15 minutes", async () => {
+            const originalReadyState = mongoose.connection.readyState;
+            Object.defineProperty(mongoose.connection, "readyState", {
+                value: 1,
+                configurable: true
+            });
+
+            const originalUpdateMany = Post.updateMany;
+            const originalFind = Post.find;
+            let recoveredQuery: any = null;
+            let recoveredUpdate: any = null;
+
+            (Post as any).updateMany = async (query: any, update: any) => {
+                recoveredQuery = query;
+                recoveredUpdate = update;
+                return { modifiedCount: 2 };
+            };
+            (Post as any).find = async () => [];
+
+            try {
+                const result = await evaluateScheduledPosts();
+                assert.strictEqual(recoveredQuery?.status, "publishing");
+                assert.ok(recoveredQuery?.updatedAt?.$lte instanceof Date);
+                assert.strictEqual(recoveredUpdate?.$set?.status, "scheduled");
+                assert.strictEqual(result.count, 0);
+            } finally {
+                (Post as any).updateMany = originalUpdateMany;
                 (Post as any).find = originalFind;
                 Object.defineProperty(mongoose.connection, "readyState", {
                     value: originalReadyState,

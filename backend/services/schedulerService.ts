@@ -20,6 +20,17 @@ export const evaluateScheduledPosts = async () => {
     isEvaluating = true;
     try {
         const now = new Date();
+
+        // 1. Recover orphaned posts stuck in "publishing" for more than 15 minutes (e.g. from container restarts)
+        const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+        const recoveryResult = await Post.updateMany(
+            { status: "publishing", updatedAt: { $lte: fifteenMinutesAgo } },
+            { $set: { status: "scheduled" } }
+        );
+        if (recoveryResult.modifiedCount > 0) {
+            console.warn(`⚠️ [SCHEDULER] Recovered ${recoveryResult.modifiedCount} orphaned post(s) from "publishing" back to "scheduled".`);
+        }
+
         const postsToPublish = await Post.find({
             status: "scheduled",
             scheduledFor: { $lte: now }

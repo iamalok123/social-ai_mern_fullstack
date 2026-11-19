@@ -62,8 +62,13 @@ export default function Login() {
             const email = payload.email;
             const picture = payload.picture;
 
-            // Authenticate with backend
-            const { data } = await api.post(API_PATHS.AUTH.GOOGLE_LOGIN, { name, email, picture });
+            // Authenticate with backend using verified Google credential ID token
+            const { data } = await api.post(API_PATHS.AUTH.GOOGLE_LOGIN, {
+                credential: response.credential,
+                name,
+                email,
+                picture
+            });
             login(data, data.token);
             toast.success(`Signed in as ${email}!`);
             navigate("/dashboard");

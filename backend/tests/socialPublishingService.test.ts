@@ -2,6 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert";
 import "../services/social/index.js";
 import { SocialPlatformRegistry } from "../services/social/core/SocialPlatformRegistry.js";
+import { publishPost } from "../services/social/publishing/socialPublishingService.js";
+import { Account } from "../models/Account.js";
+import { ActivityLog } from "../models/ActivityLog.js";
+import mongoose from "mongoose";
+import zernio from "../config/zernio.js";
 
 describe("Multi-Platform Broadcasting & Error Normalization", () => {
     it("builds multi-platform payloads for Twitter, LinkedIn, Instagram, and Facebook simultaneously", () => {
@@ -136,6 +141,59 @@ describe("Multi-Platform Broadcasting & Error Normalization", () => {
             };
             const normalized = facebook.normalizeError(error);
             assert.ok(normalized?.includes("Insufficient permissions for the selected Facebook Page"));
+        });
+    });
+
+    describe("Selective Account Disconnection on 401", () => {
+        it("disconnects only the failing account when multiple accounts are targeted", async () => {
+            const originalAccountFind = Account.find;
+            const originalAccountUpdateMany = Account.updateMany;
+            const originalZernioCreate = zernio.posts.createPost;
+            const originalActivityLogCreate = ActivityLog.create;
+
+            const fakeAccounts = [
+                { _id: new mongoose.Types.ObjectId(), platform: "twitter", zernioAccountId: "tw_123", status: "connected" },
+                { _id: new mongoose.Types.ObjectId(), platform: "linkedin", zernioAccountId: "li_456", status: "connected" }
+            ];
+
+            let disconnectedIds: any[] = [];
+
+            (Account as any).find = async () => fakeAccounts;
+            (Account as any).updateMany = async (query: any) => {
+                disconnectedIds = query._id.$in;
+                return { modifiedCount: disconnectedIds.length };
+            };
+            (ActivityLog as any).create = async () => ({});
+
+            // Mock Zernio 401 error that mentions LinkedIn token expired
+            (zernio.posts as any).createPost = async () => {
+                const err: any = new Error("LinkedIn access token expired or revoked");
+                err.response = {
+                    status: 401,
+                    data: { message: "LinkedIn token expired" }
+                };
+                throw err;
+            };
+
+            const mockPost: any = {
+                _id: new mongoose.Types.ObjectId(),
+                user: new mongoose.Types.ObjectId(),
+                platforms: ["twitter", "linkedin"],
+                content: "Multi-platform test",
+                save: async () => {}
+            };
+
+            try {
+                const result = await publishPost(mockPost);
+                assert.strictEqual(result.success, false);
+                assert.strictEqual(disconnectedIds.length, 1, "Should only disconnect 1 account");
+                assert.strictEqual(disconnectedIds[0].toString(), fakeAccounts[1]._id.toString(), "Should specifically disconnect the LinkedIn account");
+            } finally {
+                (Account as any).find = originalAccountFind;
+                (Account as any).updateMany = originalAccountUpdateMany;
+                (zernio.posts as any).createPost = originalZernioCreate;
+                (ActivityLog as any).create = originalActivityLogCreate;
+            }
         });
     });
 });

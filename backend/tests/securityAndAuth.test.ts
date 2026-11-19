@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import "../services/social/index.js";
 import { protect, AuthRequest } from "../middlewares/authMiddleware.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
+import { googleAuth } from "../controllers/authController.js";
 import { User } from "../models/User.js";
 
 describe("Security, Authentication & Data Protection Test Suite", () => {
@@ -361,6 +362,32 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
             assert.strictEqual(isAllowed(undefined), true);
             assert.strictEqual(isAllowed("https://malicious-site.com"), false);
             assert.strictEqual(isAllowed("http://localhost:8080"), false);
+        });
+    });
+
+    describe("Google OAuth Verification Guardrails (googleAuth)", () => {
+        it("rejects googleAuth requests missing credential token", async () => {
+            const originalClientId = process.env.GOOGLE_CLIENT_ID;
+            process.env.GOOGLE_CLIENT_ID = "mock_client_id_123.apps.googleusercontent.com";
+
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const req: any = { body: {} };
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                }
+            };
+
+            try {
+                await googleAuth(req, res);
+                assert.strictEqual(statusCode, 400);
+                assert.ok(responseBody?.message?.includes("Google credential token is required"));
+            } finally {
+                process.env.GOOGLE_CLIENT_ID = originalClientId;
+            }
         });
     });
 });

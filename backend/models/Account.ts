@@ -51,6 +51,9 @@ const accountSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.Mixed,
         default: {}
     }
-}, { timestamps: true })
+}, { timestamps: true });
 
-export const Account = mongoose.model("Account", accountSchema)
+// Compound index for querying user connected platform accounts
+accountSchema.index({ user: 1, platform: 1 });
+
+export const Account = mongoose.model("Account", accountSchema);

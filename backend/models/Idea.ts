@@ -27,4 +27,7 @@ const ideaSchema = new mongoose.Schema({
     }],
 }, { timestamps: true });
 
+// Compound index for querying user Kanban boards by column and creation date
+ideaSchema.index({ user: 1, columnId: 1, createdAt: -1 });
+
 export const Idea = mongoose.model("Idea", ideaSchema);

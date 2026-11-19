@@ -230,17 +230,33 @@ export async function publishPost(post: any): Promise<PublishResult> {
 
         // Detect token expiration / revocation (401)
         const statusCode = err?.response?.status;
-        const isTokenExpired = statusCode === 401 || /expired|revoked|invalid_token|unauthorized/i.test(errorMsg);
+        const rawErrStr = JSON.stringify(err?.response?.data || err?.message || "");
+        const isTokenExpired = statusCode === 401 || /expired|revoked|invalid_token|unauthorized/i.test(errorMsg) || /expired|revoked|invalid_token|unauthorized/i.test(rawErrStr);
+
         if (isTokenExpired) {
             errorMsg = "Social account token expired or revoked. Please visit Channels & Accounts to reconnect your account.";
             try {
-                if (targetedAccounts.length > 0) {
-                    const disconnectedAccountIds = targetedAccounts.map((a: any) => a._id);
+                let accountsToDisconnect = targetedAccounts;
+
+                // Identify if a specific platform or account was pinpointed in the error
+                const errorPlatformAccount = targetedAccounts.find((acc) => {
+                    const platRegex = new RegExp(`\\b${acc.platform}\\b`, "i");
+                    const accIdRegex = acc.zernioAccountId ? new RegExp(acc.zernioAccountId, "i") : null;
+                    return platRegex.test(rawErrStr) || platRegex.test(errorMsg) || (accIdRegex && accIdRegex.test(rawErrStr));
+                });
+
+                if (errorPlatformAccount && targetedAccounts.length > 1) {
+                    accountsToDisconnect = [errorPlatformAccount];
+                    errorMsg = `Your ${errorPlatformAccount.platform.toUpperCase()} token expired or was revoked. Please visit Channels & Accounts to reconnect.`;
+                }
+
+                if (accountsToDisconnect.length > 0) {
+                    const disconnectedAccountIds = accountsToDisconnect.map((a: any) => a._id);
                     await Account.updateMany(
                         { _id: { $in: disconnectedAccountIds } },
                         { status: "disconnected" }
                     );
-                    console.warn(`⚠️ [PUBLISHER] Marked accounts ${disconnectedAccountIds.join(", ")} as disconnected due to expired token.`);
+                    console.warn(`⚠️ [PUBLISHER] Marked account(s) ${disconnectedAccountIds.join(", ")} as disconnected due to expired token.`);
                 }
             } catch (accErr) {
                 console.error("Failed to update account status to disconnected:", accErr);

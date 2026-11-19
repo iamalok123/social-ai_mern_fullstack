@@ -5,26 +5,33 @@ import { Account } from "../models/Account.js";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
 
 
-// Helper to ensure user has a Zernio Profile.
+// Helper to ensure user has a dedicated Zernio Profile.
 const getOrCreateZernioProfile = async (user: any): Promise<string> => {
     try {
         if (user?.zernioProfileId) {
             return user.zernioProfileId;
         }
 
-        const result = await zernio.profiles.listProfiles()
+        const profileName = `usr_${user._id}`;
+
+        const result = await zernio.profiles.listProfiles();
         const data = result.data as any;
         const profiles: any[] = Array.isArray(data) ? data : data?.profiles || data?.data || [];
 
-        if (profiles.length > 0) {
-            const pid = profiles[0]._id || profiles[0].id
-            await User.findByIdAndUpdate(user._id, { zernioProfileId: pid })
+        // Check if an isolated profile for this specific user exists
+        const existingProfile = profiles.find(
+            (p: any) => p.name === profileName || p.name === `${user.name || user.email}'s workspace`
+        );
+
+        if (existingProfile) {
+            const pid = existingProfile._id || existingProfile.id;
+            await User.findByIdAndUpdate(user._id, { zernioProfileId: pid });
             return pid;
         }
 
         const createResult = await zernio.profiles.createProfile({
-            body: { name: `${user.name || user.email}'s workspace` } as any,
-        })
+            body: { name: profileName } as any,
+        });
         const created = (createResult.data as any)?.profile || createResult.data;
 
         const pid = created?._id || created?.id;
