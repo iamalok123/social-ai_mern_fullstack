@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
+import axios from "axios";
 import { PLATFORMS } from "../assets/assets";
 import { useAuth } from "../context/AuthContext";
 import InstagramAudioModal, { type SelectedAudioConfig } from "../components/Media/InstagramAudioModal";
@@ -738,21 +739,123 @@ const Scheduler = () => {
             formData.append("platformSpecificData", JSON.stringify(platformSpecificData));
         }
 
-        // Append all uploaded files
-        mediaFiles.forEach((file) => {
-            formData.append("media", file);
-        });
-
-        // Append existing media URLs
-        if (existingMediaUrls.length > 0) {
-            formData.append("mediaUrls", JSON.stringify(existingMediaUrls));
-        }
-
         setLoading(true);
         try {
-            await api.post(API_PATHS.POSTS.SCHEDULE, formData, {
-                headers: { "Content-Type": "multipart/form-data" },
-            });
+            const finalMediaUrls: string[] = [...existingMediaUrls];
+
+            // Direct client-to-Cloudinary signed upload to prevent Node.js memory spikes / Render OOM kills
+            if (mediaFiles.length > 0) {
+                let directUploadSucceeded = false;
+                try {
+                    toast.loading(`Signing upload credentials for ${mediaFiles.length} file(s)...`, { id: "media-upload" });
+                    const { data: signData } = await api.post(API_PATHS.POSTS.SIGNED_UPLOAD_URL);
+                    const { signature, timestamp, apiKey, cloudName, folder } = signData;
+
+                    for (let i = 0; i < mediaFiles.length; i++) {
+                        const file = mediaFiles[i];
+                        const isVideo = file.type.startsWith("video/");
+                        const resourceType = isVideo ? "video" : "image";
+
+                        toast.loading(`Uploading ${file.name} directly to Cloudinary (${i + 1}/${mediaFiles.length})...`, {
+                            id: "media-upload",
+                        });
+
+                        const cloudFormData = new FormData();
+                        cloudFormData.append("file", file);
+                        cloudFormData.append("api_key", apiKey);
+                        cloudFormData.append("timestamp", String(timestamp));
+                        cloudFormData.append("signature", signature);
+                        cloudFormData.append("folder", folder);
+
+                        const cloudRes = await axios.post(
+                            `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
+                            cloudFormData,
+                            {
+                                headers: { "Content-Type": "multipart/form-data" },
+                                onUploadProgress: (progressEvent) => {
+                                    if (progressEvent.total) {
+                                        const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+                                        toast.loading(`Uploading ${file.name} (${percent}%)...`, { id: "media-upload" });
+                                    }
+                                }
+                            }
+                        );
+
+                        if (cloudRes.data?.secure_url) {
+                            finalMediaUrls.push(cloudRes.data.secure_url);
+                        }
+                    }
+                    directUploadSucceeded = true;
+                    toast.success("Media uploaded directly to Cloudinary!", { id: "media-upload" });
+                } catch (directErr: any) {
+                    console.warn("Direct Cloudinary upload failed, falling back to server upload:", directErr);
+                    toast.dismiss("media-upload");
+                }
+
+                if (!directUploadSucceeded) {
+                    // Fallback to server-side upload stream if direct browser upload fails
+                    mediaFiles.forEach((file) => {
+                        formData.append("media", file);
+                    });
+                    if (existingMediaUrls.length > 0) {
+                        formData.append("mediaUrls", JSON.stringify(existingMediaUrls));
+                    }
+                    await api.post(API_PATHS.POSTS.SCHEDULE, formData, {
+                        headers: { "Content-Type": "multipart/form-data" },
+                    });
+                    toast.success("Post scheduled successfully!");
+                    setContent("");
+                    setScheduledDate("");
+                    setScheduledTime("");
+                    setSelectedPlatforms([]);
+                    setMediaFiles([]);
+                    setExistingMediaUrls([]);
+                    setFirstComment("");
+                    setDisableLinkPreview(false);
+                    setIsFirstCommentRequired(false);
+                    setFacebookContentType("feed");
+                    setFacebookTitle("");
+                    setFacebookDraft(false);
+                    setFacebookTextPreset("");
+                    setFacebookGeoCountries("");
+                    setInstagramContentType("feed");
+                    setInstagramShareToFeed(true);
+                    setInstagramAudioConfig(null);
+                    setInstagramMuteAudio(false);
+                    setInstagramTrial(false);
+                    setInstagramThumbnail("");
+                    setInstagramCollaborators("");
+                    setInstagramLocationId("");
+                    setInstagramPaidPartnership(false);
+                    setInstagramSponsors("");
+                    setInstagramCommentsEnabled(true);
+                    setYoutubeTitle("");
+                    setYoutubeVisibility("public");
+                    setYoutubeCategoryId("22");
+                    setYoutubeMadeForKids(false);
+                    setYoutubeContainsSyntheticMedia(false);
+                    setYoutubePlaylistId("");
+                    setYoutubeFirstComment("");
+                    setYoutubeCustomThumbnail("");
+                    setYoutubeIsShort(false);
+                    await fetchPosts();
+                    return;
+                }
+            }
+
+            // Direct upload succeeded (or no new media files): post clean JSON payload without server file streaming
+            const postPayload: Record<string, any> = {
+                content,
+                scheduledFor,
+                status: "scheduled",
+                platforms: selectedPlatforms,
+                mediaUrls: finalMediaUrls,
+                platformSpecificData: Object.keys(platformSpecificData).length > 0 ? platformSpecificData : undefined,
+                firstComment: firstComment.trim() || undefined,
+                disableLinkPreview: disableLinkPreview || undefined,
+            };
+
+            await api.post(API_PATHS.POSTS.SCHEDULE, postPayload);
             toast.success("Post scheduled successfully!");
             setContent("");
             setScheduledDate("");

@@ -38,6 +38,7 @@ export const evaluateScheduledPosts = async () => {
 
         let publishedCount = 0;
         let failedCount = 0;
+        let retriedCount = 0;
 
         for (const post of postsToPublish) {
             // Atomically claim post to prevent concurrent ticks or long video transcodes from re-dispatching
@@ -55,16 +56,18 @@ export const evaluateScheduledPosts = async () => {
             const result = await socialPublishingService.publishPost(claimedPost);
             if (result.success) {
                 publishedCount++;
+            } else if (result.retried) {
+                retriedCount++;
             } else {
                 failedCount++;
             }
         }
 
         if (postsToPublish.length > 0) {
-            console.log(`Evaluated ${postsToPublish.length} posts at ${now.toISOString()} (Published: ${publishedCount}, Failed: ${failedCount})`);
+            console.log(`Evaluated ${postsToPublish.length} posts at ${now.toISOString()} (Published: ${publishedCount}, Retried: ${retriedCount}, Failed: ${failedCount})`);
         }
 
-        return { count: postsToPublish.length, published: publishedCount, failed: failedCount };
+        return { count: postsToPublish.length, published: publishedCount, failed: failedCount, retried: retriedCount };
     } catch (error: any) {
         if (error?.name === "MongoServerSelectionError" || error?.code === "ENOTFOUND") {
             console.warn("⚠️ [SCHEDULER] Skipping cron task due to temporary MongoDB network disconnection.");

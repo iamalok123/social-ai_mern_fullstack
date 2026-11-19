@@ -6,6 +6,7 @@ import "../services/social/index.js";
 import { protect, AuthRequest } from "../middlewares/authMiddleware.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
 import { googleAuth } from "../controllers/authController.js";
+import { getSignedUploadUrl } from "../controllers/postController.js";
 import { User } from "../models/User.js";
 
 describe("Security, Authentication & Data Protection Test Suite", () => {
@@ -498,6 +499,73 @@ describe("Security, Authentication & Data Protection Test Suite", () => {
             errorHandler(err, {}, res);
             assert.strictEqual(statusCode, 400);
             assert.strictEqual(responseBody?.message, "Invalid resource identifier");
+        });
+    });
+
+    describe("Direct Cloudinary Upload Parameters (getSignedUploadUrl)", () => {
+        it("returns signed upload credentials when Cloudinary is configured", async () => {
+            const originalSecret = process.env.CLOUDINARY_API_SECRET;
+            const originalKey = process.env.CLOUDINARY_API_KEY;
+            const originalName = process.env.CLOUDINARY_CLOUD_NAME;
+
+            process.env.CLOUDINARY_API_SECRET = "mock_secret_abc123";
+            process.env.CLOUDINARY_API_KEY = "123456789012345";
+            process.env.CLOUDINARY_CLOUD_NAME = "demo-cloud";
+
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const req: any = {};
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                },
+                json: (data: any) => {
+                    responseBody = data;
+                }
+            };
+
+            try {
+                await getSignedUploadUrl(req, res);
+                assert.strictEqual(statusCode, 200);
+                assert.ok(responseBody?.signature, "Expected signature to be generated");
+                assert.strictEqual(responseBody?.apiKey, "123456789012345");
+                assert.strictEqual(responseBody?.cloudName, "demo-cloud");
+                assert.strictEqual(responseBody?.folder, "social-ai");
+                assert.ok(responseBody?.timestamp > 0);
+            } finally {
+                process.env.CLOUDINARY_API_SECRET = originalSecret;
+                process.env.CLOUDINARY_API_KEY = originalKey;
+                process.env.CLOUDINARY_CLOUD_NAME = originalName;
+            }
+        });
+
+        it("returns 500 when Cloudinary credentials are not configured", async () => {
+            const originalSecret = process.env.CLOUDINARY_API_SECRET;
+            delete process.env.CLOUDINARY_API_SECRET;
+
+            let statusCode = 200;
+            let responseBody: any = null;
+
+            const req: any = {};
+            const res: any = {
+                status: (code: number) => {
+                    statusCode = code;
+                    return { json: (data: any) => { responseBody = data; } };
+                },
+                json: (data: any) => {
+                    responseBody = data;
+                }
+            };
+
+            try {
+                await getSignedUploadUrl(req, res);
+                assert.strictEqual(statusCode, 500);
+                assert.ok(responseBody?.message?.includes("credentials not configured"));
+            } finally {
+                process.env.CLOUDINARY_API_SECRET = originalSecret;
+            }
         });
     });
 });

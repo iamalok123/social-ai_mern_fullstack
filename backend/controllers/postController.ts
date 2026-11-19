@@ -230,3 +230,38 @@ export const getPostAnalytics = async (req: AuthRequest, res: Response): Promise
         res.status(500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch post analytics" });
     }
 };
+
+// Generate signed Cloudinary upload params for direct client-to-Cloudinary uploads
+// POST /api/posts/signed-upload-url
+export const getSignedUploadUrl = async (_req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const timestamp = Math.round(Date.now() / 1000);
+        const folder = "social-ai";
+        const paramsToSign = {
+            folder,
+            timestamp,
+        };
+
+        const apiSecret = process.env.CLOUDINARY_API_SECRET;
+        const apiKey = process.env.CLOUDINARY_API_KEY;
+        const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+
+        if (!apiSecret || !apiKey || !cloudName) {
+            res.status(500).json({ message: "Cloudinary credentials not configured on server" });
+            return;
+        }
+
+        const signature = cloudinary.utils.api_sign_request(paramsToSign, apiSecret);
+
+        res.json({
+            signature,
+            timestamp,
+            apiKey,
+            cloudName,
+            folder
+        });
+    } catch (error: any) {
+        console.error("Signed Upload URL Error:", error);
+        res.status(500).json({ message: error?.message || "Failed to generate signed upload URL" });
+    }
+};

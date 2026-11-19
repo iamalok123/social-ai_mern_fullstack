@@ -10,6 +10,9 @@ export interface PublishResult {
     postId: string;
     publishedPlatforms?: string[];
     error?: string;
+    retried?: boolean;
+    retryCount?: number;
+    nextRetryAt?: Date;
 }
 
 /**
@@ -261,6 +264,59 @@ export async function publishPost(post: any): Promise<PublishResult> {
             } catch (accErr) {
                 console.error("Failed to update account status to disconnected:", accErr);
             }
+        }
+
+        // Publishing Retry Engine: Detect transient network/server failures for exponential backoff
+        const isTransient =
+            !isTokenExpired &&
+            (statusCode === 429 ||
+             statusCode === 500 ||
+             statusCode === 502 ||
+             statusCode === 503 ||
+             statusCode === 504 ||
+             err?.code === "ECONNRESET" ||
+             err?.code === "ETIMEDOUT" ||
+             err?.code === "ENOTFOUND" ||
+             err?.code === "ECONNREFUSED" ||
+             /timeout|network|gateway|temporarily unavailable|rate limit/i.test(errorMsg) ||
+             /timeout|network|gateway|temporarily unavailable|rate limit/i.test(rawErrStr));
+
+        const currentRetry = typeof post.retryCount === "number" ? post.retryCount : 0;
+        const maxRetries = typeof post.maxRetries === "number" ? post.maxRetries : 3;
+
+        if (isTransient && currentRetry < maxRetries) {
+            const nextRetryCount = currentRetry + 1;
+            const backoffMinutes = Math.pow(2, nextRetryCount);
+            const nextScheduledFor = new Date(Date.now() + backoffMinutes * 60 * 1000);
+
+            console.warn(`⚠️ [PUBLISHER] Transient error detected for post ${post._id}. Rescheduling attempt ${nextRetryCount}/${maxRetries} for ${nextScheduledFor.toISOString()} (+${backoffMinutes}m backoff).`);
+
+            post.retryCount = nextRetryCount;
+            post.status = "scheduled";
+            post.scheduledFor = nextScheduledFor;
+            post.failedReason = `Transient failure (${errorMsg}). Retrying attempt ${nextRetryCount}/${maxRetries} in ${backoffMinutes} minute(s).`;
+
+            await post.save();
+
+            try {
+                await ActivityLog.create({
+                    user: post.user,
+                    actionType: "POST_FAILED",
+                    description: `Publish attempt ${nextRetryCount}/${maxRetries} failed with transient error: ${errorMsg}. Rescheduled with exponential backoff for ${nextScheduledFor.toISOString()}`,
+                    relatedPost: post._id,
+                });
+            } catch (logErr) {
+                console.warn("⚠️ [PUBLISHER] Failed to write retry ActivityLog:", logErr);
+            }
+
+            return {
+                success: false,
+                postId: post._id.toString(),
+                error: errorMsg,
+                retried: true,
+                retryCount: nextRetryCount,
+                nextRetryAt: nextScheduledFor
+            };
         }
 
         console.error(`❌ [PUBLISHER] Failed to publish post ${post._id}:`, errorMsg);

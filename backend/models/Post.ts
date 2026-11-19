@@ -245,6 +245,14 @@ const postSchema = new mongoose.Schema(
         failedReason: {
             type: String
         },
+        retryCount: {
+            type: Number,
+            default: 0
+        },
+        maxRetries: {
+            type: Number,
+            default: 3
+        },
         firstComment: {
             type: String,
             trim: true

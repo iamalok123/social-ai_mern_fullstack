@@ -196,4 +196,103 @@ describe("Multi-Platform Broadcasting & Error Normalization", () => {
             }
         });
     });
+
+    describe("Publishing Retry Engine with Exponential Backoff", () => {
+        it("reschedules post with exponential backoff on transient 503 gateway error", async () => {
+            const originalAccountFind = Account.find;
+            const originalZernioCreate = zernio.posts.createPost;
+            const originalActivityLogCreate = ActivityLog.create;
+
+            const fakeAccount = {
+                _id: new mongoose.Types.ObjectId(),
+                platform: "twitter",
+                zernioAccountId: "tw_retry_1",
+                status: "connected"
+            };
+
+            (Account as any).find = async () => [fakeAccount];
+            (ActivityLog as any).create = async () => ({});
+
+            // Mock transient 503 service unavailable
+            (zernio.posts as any).createPost = async () => {
+                const err: any = new Error("Zernio upstream gateway timeout");
+                err.response = { status: 503, data: { message: "Service temporarily unavailable" } };
+                throw err;
+            };
+
+            const initialTime = new Date();
+            const mockPost: any = {
+                _id: new mongoose.Types.ObjectId(),
+                user: new mongoose.Types.ObjectId(),
+                platforms: ["twitter"],
+                content: "Retry test post",
+                retryCount: 0,
+                maxRetries: 3,
+                scheduledFor: initialTime,
+                status: "publishing",
+                save: async () => {}
+            };
+
+            try {
+                const result = await publishPost(mockPost);
+                assert.strictEqual(result.success, false);
+                assert.strictEqual(result.retried, true);
+                assert.strictEqual(mockPost.retryCount, 1);
+                assert.strictEqual(mockPost.status, "scheduled");
+                // Math.pow(2, 1) = 2 minutes delay
+                const delayMs = mockPost.scheduledFor.getTime() - Date.now();
+                assert.ok(delayMs > 110 * 1000 && delayMs <= 125 * 1000, `Expected ~120s backoff, got ${delayMs}ms`);
+            } finally {
+                (Account as any).find = originalAccountFind;
+                (zernio.posts as any).createPost = originalZernioCreate;
+                (ActivityLog as any).create = originalActivityLogCreate;
+            }
+        });
+
+        it("marks post as failed when maxRetries threshold is reached", async () => {
+            const originalAccountFind = Account.find;
+            const originalZernioCreate = zernio.posts.createPost;
+            const originalActivityLogCreate = ActivityLog.create;
+
+            const fakeAccount = {
+                _id: new mongoose.Types.ObjectId(),
+                platform: "twitter",
+                zernioAccountId: "tw_retry_max",
+                status: "connected"
+            };
+
+            (Account as any).find = async () => [fakeAccount];
+            (ActivityLog as any).create = async () => ({});
+
+            (zernio.posts as any).createPost = async () => {
+                const err: any = new Error("Gateway timeout");
+                err.response = { status: 504, data: { message: "Gateway timeout" } };
+                throw err;
+            };
+
+            const mockPost: any = {
+                _id: new mongoose.Types.ObjectId(),
+                user: new mongoose.Types.ObjectId(),
+                platforms: ["twitter"],
+                content: "Max retries test post",
+                retryCount: 3,
+                maxRetries: 3,
+                scheduledFor: new Date(),
+                status: "publishing",
+                save: async () => {}
+            };
+
+            try {
+                const result = await publishPost(mockPost);
+                assert.strictEqual(result.success, false);
+                assert.strictEqual(result.retried, undefined);
+                assert.strictEqual(mockPost.status, "failed");
+                assert.ok(mockPost.failedReason?.includes("Gateway timeout"));
+            } finally {
+                (Account as any).find = originalAccountFind;
+                (zernio.posts as any).createPost = originalZernioCreate;
+                (ActivityLog as any).create = originalActivityLogCreate;
+            }
+        });
+    });
 });
