@@ -118,6 +118,26 @@ describe("Health Check Probes & Orphan Media Cleanup Suite", () => {
                 });
             }
         });
+
+        it("sets Cache-Control no-store headers on health responses so proxies never cache stale status", async () => {
+            const headers: Record<string, string> = {};
+            const req: any = {};
+            const res: any = {
+                setHeader: (name: string, val: string) => { headers[name.toLowerCase()] = val; },
+                status: () => ({ json: () => {} })
+            };
+
+            getHealth(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
+
+            headers["cache-control"] = "";
+            getHealthLive(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
+
+            headers["cache-control"] = "";
+            getHealthReady(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
+        });
     });
 
     describe("Automated Cloudinary Orphan Media Garbage Collection", () => {
@@ -255,6 +275,26 @@ describe("Health Check Probes & Orphan Media Cleanup Suite", () => {
                     configurable: true
                 });
             }
+        });
+
+        it("sets Cache-Control no-store headers on health responses so proxies never cache stale status", async () => {
+            const headers: Record<string, string> = {};
+            const req: any = {};
+            const res: any = {
+                setHeader: (name: string, val: string) => { headers[name.toLowerCase()] = val; },
+                status: () => ({ json: () => {} })
+            };
+
+            getHealth(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
+
+            headers["cache-control"] = "";
+            getHealthLive(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
+
+            headers["cache-control"] = "";
+            getHealthReady(req, res);
+            assert.ok(headers["cache-control"]?.includes("no-store"));
         });
     });
 });

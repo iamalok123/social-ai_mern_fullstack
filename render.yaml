@@ -6,6 +6,7 @@ services:
     # Single build command: "npm install" automatically triggers "postinstall": "npm run build" in package.json
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production

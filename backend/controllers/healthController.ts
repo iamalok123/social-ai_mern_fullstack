@@ -1,11 +1,19 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
 
+const setNoStoreHeader = (res: Response): void => {
+    if (typeof res.setHeader === "function") {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    }
+};
+
 export const getHealth = (_req: Request, res: Response): void => {
+    setNoStoreHeader(res);
     res.status(200).json({ status: "ok", uptime: process.uptime(), timestamp: new Date() });
 };
 
 export const getHealthLive = (_req: Request, res: Response): void => {
+    setNoStoreHeader(res);
     res.status(200).json({
         status: "ok",
         live: true,
@@ -15,6 +23,7 @@ export const getHealthLive = (_req: Request, res: Response): void => {
 };
 
 export const getHealthReady = (_req: Request, res: Response): void => {
+    setNoStoreHeader(res);
     const stateMap: Record<number, string> = {
         0: "disconnected",
         1: "connected",

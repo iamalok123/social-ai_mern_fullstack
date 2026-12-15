@@ -10,32 +10,61 @@ try {
     console.warn("⚠️ [DNS] Failed to set custom DNS servers, using default system resolver:", dnsErr);
 }
 
-const connectDB = async () => {
+let listenersAttached = false;
+let retryTimer: NodeJS.Timeout | null = null;
+
+const connectDB = async (attempt = 0): Promise<void> => {
     try {
         if (process.env.NODE_ENV === "test" && !process.env.MONGODB_URL) {
             console.warn("⚠️ [DB] Test environment detected without MONGODB_URL. Skipping direct DB connection.");
             return;
         }
+
         const mongoUri = process.env.MONGODB_URL;
         if (!mongoUri) {
-            throw new Error("MongoDB connection URI is missing. Please set MONGODB_URL in your .env file.");
+            console.error("❌ [DB] MongoDB connection URI is missing. Please set MONGODB_URL in your .env file.");
+            if (process.env.NODE_ENV !== "test") {
+                process.exit(1);
+            }
+            return;
         }
-        mongoose.connection.on("connected", () => {
-            console.log('MongoDB connected');
+
+        if (!listenersAttached) {
+            listenersAttached = true;
+            mongoose.connection.on("connected", () => {
+                console.log("MongoDB connected");
+            });
+            mongoose.connection.on("error", (err) => {
+                console.error("⚠️ [DB] MongoDB connection error:", err?.message || err);
+            });
+            mongoose.connection.on("disconnected", () => {
+                console.warn("⚠️ [DB] MongoDB disconnected.");
+            });
+        }
+
+        if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) {
+            return;
+        }
+
+        await mongoose.connect(mongoUri, {
+            serverSelectionTimeoutMS: 10000,
         });
-        mongoose.connection.on("error", (err) => {
-            console.error('⚠️ [DB] MongoDB connection error:', err?.message || err);
-        });
-        mongoose.connection.on("disconnected", () => {
-            console.warn('⚠️ [DB] MongoDB disconnected.');
-        });
-        await mongoose.connect(mongoUri);
+
+        if (retryTimer) {
+            clearTimeout(retryTimer);
+            retryTimer = null;
+        }
     } catch (error: any) {
-        console.error("MongoDB Connection Error:", error.message || error);
+        console.error(`MongoDB Connection Error (attempt ${attempt + 1}):`, error?.message || error);
         if (process.env.NODE_ENV !== "test") {
-            process.exit(1);
+            const backoffMs = Math.min(30000, 5000 * Math.pow(2, attempt));
+            console.warn(`🔄 [DB] Retrying MongoDB connection in ${backoffMs / 1000}s...`);
+            retryTimer = setTimeout(() => {
+                void connectDB(attempt + 1);
+            }, backoffMs);
+            retryTimer.unref();
         }
     }
-}
+};
 
 export default connectDB;

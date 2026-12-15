@@ -19,14 +19,15 @@ import mongoose from "mongoose";
 
 const app = express();
 
+// Trust the first reverse proxy hop (Render / Cloudflare) so express-rate-limit
+// and req.ip accurately identify client IPs via X-Forwarded-For without ValidationError
+app.set("trust proxy", 1);
+
 // Disable Express fingerprinting header
 app.disable("x-powered-by");
 
 // HTTP Security Headers (Defensive Hardening per Cloudflare Security Guidelines)
 app.use(securityHeadersMiddleware);
-
-// Connect to DB
-await connectDB();
 
 // Middleware
 const allowedOrigins = [
@@ -112,13 +113,17 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 if (process.env.NODE_ENV !== "test") {
-    // Initialize Schedulers
-    initScheduler();
-    initMediaCleanupScheduler();
-
+    // Bind HTTP server immediately so Render/cloud health probes succeed without waiting on DB cold-start
     const server = app.listen(port, () => {
         console.log(`Server is running at http://localhost:${port}`);
     });
+
+    // Connect to MongoDB asynchronously with built-in retry resilience
+    void connectDB();
+
+    // Initialize Schedulers (both safely check mongoose.connection.readyState === 1 before running)
+    initScheduler();
+    initMediaCleanupScheduler();
 
     const gracefulShutdown = async (signal: string) => {
         console.log(`Received ${signal}. Starting graceful shutdown...`);
