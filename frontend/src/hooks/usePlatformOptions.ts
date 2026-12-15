@@ -67,6 +67,8 @@ export const usePlatformOptions = ({
 
     // Fetch YouTube Playlists when YouTube platform is selected
     const fetchYoutubePlaylists = useCallback(async () => {
+        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        if (!token) return;
         const ytAccount = connectedAccounts.find((a) => a.platform === "youtube" && a.status === "connected");
         if (!ytAccount) return;
         setLoadingPlaylists(true);

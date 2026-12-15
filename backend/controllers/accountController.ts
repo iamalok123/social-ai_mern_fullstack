@@ -147,7 +147,15 @@ export const searchInstagramAudio = async (req: AuthRequest, res: Response): Pro
             });
             return;
         }
-        res.status(error?.response?.status || 500).json({ message: msg || "Failed to search Instagram audio" });
+        const upstreamStatus = error?.response?.status;
+        if (upstreamStatus === 401) {
+            res.status(502).json({
+                message: "Instagram account authorization expired or was rejected by Zernio. Please reconnect your Instagram account.",
+                code: "UPSTREAM_SOCIAL_AUTH_EXPIRED"
+            });
+            return;
+        }
+        res.status(upstreamStatus || 500).json({ message: msg || "Failed to search Instagram audio" });
     }
 };
 
@@ -178,7 +186,15 @@ export const getInstagramAudioItem = async (req: AuthRequest, res: Response): Pr
             res.status(400).json({ message: "Invalid account ID format." });
             return;
         }
-        res.status(error?.response?.status || 500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch audio item" });
+        const upstreamStatus = error?.response?.status;
+        if (upstreamStatus === 401) {
+            res.status(502).json({
+                message: "Instagram account authorization expired or was rejected by Zernio. Please reconnect your Instagram account.",
+                code: "UPSTREAM_SOCIAL_AUTH_EXPIRED"
+            });
+            return;
+        }
+        res.status(upstreamStatus || 500).json({ message: error?.response?.data?.message || error?.message || "Failed to fetch audio item" });
     }
 };
 

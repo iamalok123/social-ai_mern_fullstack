@@ -80,8 +80,9 @@ api.interceptors.response.use(
 
         // Skip interceptor redirect for normal login/register attempt credential failures
         const isAuthAttempt = url.includes("/api/auth/login") || url.includes("/api/auth/register") || url.includes("/api/auth/google");
+        const isUpstreamSocialAuth = error?.response?.data?.code === "UPSTREAM_SOCIAL_AUTH_EXPIRED";
 
-        if (status === 401 && !isAuthAttempt) {
+        if (status === 401 && !isAuthAttempt && !isUpstreamSocialAuth) {
             // Clean up stored session
             localStorage.removeItem("token");
             localStorage.removeItem("user");

@@ -42,8 +42,16 @@ export const getYoutubePlaylists = async (req: AuthRequest, res: Response): Prom
             res.status(400).json({ message: "Invalid account ID format." });
             return;
         }
+        const upstreamStatus = error?.response?.status;
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to fetch YouTube playlists";
-        res.status(error?.response?.status || 500).json({ message: msg });
+        if (upstreamStatus === 401) {
+            res.status(502).json({
+                message: "YouTube channel authorization expired or was rejected by Zernio. Please reconnect your YouTube account.",
+                code: "UPSTREAM_SOCIAL_AUTH_EXPIRED"
+            });
+            return;
+        }
+        res.status(upstreamStatus || 500).json({ message: msg });
     }
 };
 
@@ -118,8 +126,16 @@ export const editYoutubePostDescription = async (req: AuthRequest, res: Response
             res.status(400).json({ message: "Invalid post ID format." });
             return;
         }
+        const upstreamStatus = error?.response?.status;
         const msg = error?.response?.data?.message || error?.response?.data?.error || error?.message || "Failed to edit YouTube video description";
-        res.status(error?.response?.status || 500).json({ message: msg });
+        if (upstreamStatus === 401) {
+            res.status(502).json({
+                message: "YouTube channel authorization expired or was rejected by Zernio. Please reconnect your YouTube account.",
+                code: "UPSTREAM_SOCIAL_AUTH_EXPIRED"
+            });
+            return;
+        }
+        res.status(upstreamStatus || 500).json({ message: msg });
     }
 };
 

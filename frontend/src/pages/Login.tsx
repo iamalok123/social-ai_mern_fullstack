@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { api, API_PATHS } from "../api/axios";
 
+let isGsiInitialized = false;
+let latestGoogleCallback: ((response: any) => void) | null = null;
+
 export default function Login() {
     const [loginState, setLoginState] = useState(true);
     const [name, setName] = useState("");
@@ -91,12 +94,21 @@ export default function Login() {
             return;
         }
 
+        latestGoogleCallback = handleGoogleCredentialResponse;
+
         const setupGoogleBtn = () => {
             if ((window as any).google?.accounts?.id) {
-                (window as any).google.accounts.id.initialize({
-                    client_id: googleClientId,
-                    callback: handleGoogleCredentialResponse,
-                });
+                if (!isGsiInitialized) {
+                    (window as any).google.accounts.id.initialize({
+                        client_id: googleClientId,
+                        callback: (response: any) => {
+                            if (latestGoogleCallback) {
+                                latestGoogleCallback(response);
+                            }
+                        },
+                    });
+                    isGsiInitialized = true;
+                }
 
                 const btnContainer = document.getElementById("googleSignInBtn");
                 if (btnContainer) {
@@ -160,7 +172,7 @@ export default function Login() {
                                 <label className="block mb-1.5 text-slate-700 dark:text-zinc-300">Name</label>
                                 <div className="relative">
                                     <User2Icon className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                                    <input type="text" required disabled={loading || googleLoading} placeholder="Enter your name" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={name} onChange={(e) => setName(e.target.value)} />
+                                    <input type="text" required autoComplete="name" disabled={loading || googleLoading} placeholder="Enter your name" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={name} onChange={(e) => setName(e.target.value)} />
                                 </div>
                             </div>
                         )}
@@ -168,7 +180,7 @@ export default function Login() {
                             <label className="block mb-1.5 text-slate-700 dark:text-zinc-300">Email</label>
                             <div className="relative">
                                 <MailIcon className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                                <input type="email" required disabled={loading || googleLoading} placeholder="you@company.com" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={email} onChange={(e) => setEmail(e.target.value)} />
+                                <input type="email" required autoComplete="email" disabled={loading || googleLoading} placeholder="you@company.com" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={email} onChange={(e) => setEmail(e.target.value)} />
                             </div>
                         </div>
                         <div>
@@ -179,6 +191,7 @@ export default function Login() {
                                     type={showPassword ? "text" : "password"} 
                                     required 
                                     minLength={6}
+                                    autoComplete={loginState ? "current-password" : "new-password"}
                                     disabled={loading || googleLoading}
                                     placeholder="••••••••" 
                                     className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" 

@@ -110,6 +110,7 @@ export default function ChangePassword() {
                             <input
                                 type={showCurrentPassword ? "text" : "password"}
                                 required
+                                autoComplete="current-password"
                                 value={currentPassword}
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 placeholder="••••••••"
@@ -135,6 +136,7 @@ export default function ChangePassword() {
                             <input
                                 type={showNewPassword ? "text" : "password"}
                                 required
+                                autoComplete="new-password"
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="••••••••"
@@ -161,6 +163,7 @@ export default function ChangePassword() {
                             <input
                                 type={showConfirmPassword ? "text" : "password"}
                                 required
+                                autoComplete="new-password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="••••••••"
