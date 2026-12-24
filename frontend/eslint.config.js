@@ -25,4 +25,16 @@ export default defineConfig([
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // The marketing site may use only these parts of the app.
+    files: ['src/marketing/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          regex: '^(\\.\\./)+(pages/(?!(Home|Feature|Channel|Pricing|NotFound)Page)|api/|hooks/(?!usePageMeta)|components/(?!Media/|ThemeToggle)|utils/(?!schedulerUtils))',
+          message: 'Keep the marketing site separate from the signed-in app.',
+        }],
+      }],
+    },
+  },
 ])

@@ -2,9 +2,9 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { Loader2Icon } from "lucide-react";
-import Home from "./pages/Home";
-import Layout from "./components/Layout";
 
+const MarketingApp = lazy(() => import("./marketing/MarketingApp"));
+const Layout = lazy(() => import("./components/Layout"));
 const Login = lazy(() => import("./pages/Login"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Accounts = lazy(() => import("./pages/Accounts"));
@@ -26,7 +26,6 @@ export default function App() {
       <Toaster position="top-right" richColors />
       <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
-          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<Dashboard />} />
@@ -36,6 +35,15 @@ export default function App() {
             <Route path="/ideas" element={<Ideas />} />
             <Route path="/change-password" element={<ChangePassword />} />
           </Route>
+          {/* Public site: home, features, channels, pricing and the not-found page */}
+          <Route
+            path="/*"
+            element={
+              <Suspense fallback={<div className="min-h-screen bg-[#fcfbfd] dark:bg-[#141118]" />}>
+                <MarketingApp />
+              </Suspense>
+            }
+          />
         </Routes>
       </Suspense>
     </>

@@ -1,17 +1,30 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { MailIcon, LockIcon, ArrowRightIcon, User2Icon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import { api, API_PATHS } from "../api/axios";
 
+const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
+
+// Loaded here rather than in index.html so public pages make no request to Google.
+const loadGoogleScript = () => {
+    if (document.querySelector(`script[src="${GOOGLE_SCRIPT_URL}"]`)) return;
+    const script = document.createElement("script");
+    script.src = GOOGLE_SCRIPT_URL;
+    script.async = true;
+    document.head.appendChild(script);
+};
+
 let isGsiInitialized = false;
 let latestGoogleCallback: ((response: any) => void) | null = null;
 
 export default function Login() {
-    const [loginState, setLoginState] = useState(true);
+    const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const [loginState, setLoginState] = useState(searchParams.get("mode") !== "signup");
     const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
+    const [email, setEmail] = useState<string>(location.state?.email ?? "");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -95,6 +108,7 @@ export default function Login() {
         }
 
         latestGoogleCallback = handleGoogleCredentialResponse;
+        loadGoogleScript();
 
         const setupGoogleBtn = () => {
             if ((window as any).google?.accounts?.id) {
@@ -216,7 +230,7 @@ export default function Login() {
 
                         <button type="submit" disabled={loading || googleLoading} className="w-full py-3 px-4 bg-linear-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-medium rounded-full text-sm transition-all shadow-md shadow-orange-500/20 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer">
                             {loading ? (
-                                "Signing in..."
+                                loginState ? "Signing in..." : "Creating account..."
                             ) : (
                                 <>
                                     {loginState ? "Sign In" : "Sign Up"} <ArrowRightIcon className="size-4" />

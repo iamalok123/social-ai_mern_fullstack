@@ -24,16 +24,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         } else {
             root.classList.remove("dark");
         }
-        localStorage.setItem("theme", theme);
     }, [theme]);
 
-    const toggleTheme = () => {
-        setThemeState((prev) => (prev === "light" ? "dark" : "light"));
-    };
-
+    // Only an explicit choice is saved; otherwise the system setting keeps applying.
     const setTheme = (newTheme: Theme) => {
+        localStorage.setItem("theme", newTheme);
         setThemeState(newTheme);
     };
+
+    const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
 
     return <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>{children}</ThemeContext.Provider>;
 }
