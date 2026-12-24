@@ -188,7 +188,6 @@ export const TwitterPostPreview: React.FC<TwitterProps> = ({ content, mediaUrl, 
                     <div className="p-2 rounded-full group-hover:bg-sky-500/10 transition-colors">
                         <MessageCircleIcon className="size-4 sm:size-4.5" />
                     </div>
-                    <span>49</span>
                 </button>
 
                 {/* Retweet */}
@@ -199,7 +198,6 @@ export const TwitterPostPreview: React.FC<TwitterProps> = ({ content, mediaUrl, 
                     <div className="p-2 rounded-full group-hover:bg-green-500/10 transition-colors">
                         <Repeat2Icon className="size-4 sm:size-4.5" />
                     </div>
-                    <span>37</span>
                 </button>
 
                 {/* Like */}
@@ -210,7 +208,6 @@ export const TwitterPostPreview: React.FC<TwitterProps> = ({ content, mediaUrl, 
                     <div className="p-2 rounded-full group-hover:bg-pink-500/10 transition-colors">
                         <HeartIcon className="size-4 sm:size-4.5" />
                     </div>
-                    <span>907</span>
                 </button>
 
                 {/* Views / Analytics */}
@@ -221,7 +218,6 @@ export const TwitterPostPreview: React.FC<TwitterProps> = ({ content, mediaUrl, 
                     <div className="p-2 rounded-full group-hover:bg-sky-500/10 transition-colors">
                         <BarChart2Icon className="size-4 sm:size-4.5" />
                     </div>
-                    <span>33K</span>
                 </button>
 
                 {/* Bookmark & Share */}

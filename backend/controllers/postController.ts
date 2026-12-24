@@ -7,6 +7,7 @@ import { Post } from "../models/Post.js";
 import { SocialPlatformRegistry } from "../services/social/core/SocialPlatformRegistry.js";
 import { MediaItem } from "../services/social/core/types.js";
 import zernio from "../config/zernio.js";
+import { getAnalyticsSummary } from "../services/analyticsSummaryService.js";
 
 /**
  * Helper to extract Cloudinary public_id from a secure_url
@@ -240,6 +241,12 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
             res.json({ message: error?.message || "Failed to delete scheduled post" });
         }
     }
+};
+
+// Get the dashboard analytics summary (real Zernio data only)
+// GET /api/posts/analytics/summary
+export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
+    res.json(await getAnalyticsSummary(req.user));
 };
 
 // Get post analytics

@@ -52,32 +52,32 @@ export const PostAnalyticsModal: React.FC<PostAnalyticsModalProps> = ({
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                 <span className="text-[10px] uppercase font-bold text-slate-400">Impressions</span>
                                 <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                    {analyticsData.impressions?.toLocaleString() ?? 0}
+                                    {analyticsData.impressions?.toLocaleString() ?? "—"}
                                 </div>
                             </div>
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                 <span className="text-[10px] uppercase font-bold text-slate-400">Reach</span>
                                 <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                    {analyticsData.reach?.toLocaleString() ?? 0}
+                                    {analyticsData.reach?.toLocaleString() ?? "—"}
                                 </div>
                             </div>
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                 <span className="text-[10px] uppercase font-bold text-slate-400">Likes</span>
                                 <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                    {analyticsData.likes?.toLocaleString() ?? 0}
+                                    {analyticsData.likes?.toLocaleString() ?? "—"}
                                 </div>
                             </div>
                             <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                 <span className="text-[10px] uppercase font-bold text-slate-400">Comments</span>
                                 <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                    {analyticsData.comments?.toLocaleString() ?? 0}
+                                    {analyticsData.comments?.toLocaleString() ?? "—"}
                                 </div>
                             </div>
                             {analyticsData.shares !== undefined && (
                                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                     <span className="text-[10px] uppercase font-bold text-slate-400">Shares</span>
                                     <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                        {analyticsData.shares?.toLocaleString() ?? 0}
+                                        {analyticsData.shares?.toLocaleString() ?? "—"}
                                     </div>
                                 </div>
                             )}
@@ -85,7 +85,7 @@ export const PostAnalyticsModal: React.FC<PostAnalyticsModalProps> = ({
                                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center">
                                     <span className="text-[10px] uppercase font-bold text-slate-400">Saved</span>
                                     <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                                        {analyticsData.saved?.toLocaleString() ?? 0}
+                                        {analyticsData.saved?.toLocaleString() ?? "—"}
                                     </div>
                                 </div>
                             )}

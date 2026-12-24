@@ -38,6 +38,7 @@ export const API_PATHS = {
         DELETE: (id: string) => `/api/posts/${id}`,
         RESCHEDULE: (id: string) => `/api/posts/${id}/reschedule`,
         ANALYTICS: (id: string) => `/api/posts/${id}/analytics`,
+        ANALYTICS_SUMMARY: "/api/posts/analytics/summary",
         GENERATE: "/api/posts/generate",
         GENERATE_VARIATIONS: "/api/posts/generate-variations",
         GET_GENERATIONS: "/api/posts/generations",

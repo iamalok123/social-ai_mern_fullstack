@@ -289,9 +289,6 @@ export const YouTubePostPreview: React.FC<YouTubePostPreviewProps> = ({
                             <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                                 {displayName}
                             </p>
-                            <p className="text-[10px] text-slate-500 dark:text-zinc-400">
-                                1.2K subscribers
-                            </p>
                         </div>
                     </div>
                     <button

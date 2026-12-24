@@ -39,28 +39,6 @@ export interface LinkedInProps {
 
 export type LinkedInPostPreviewProps = LinkedInProps;
 
-// LinkedIn Reaction Badge Component (Like, Heart, Celebrate)
-const LinkedInReactions = () => (
-    <div className="flex items-center -space-x-1.5 shrink-0">
-        {/* Like Badge (Blue) */}
-        <div className="size-4.5 rounded-full bg-[#0a66c2] text-white flex items-center justify-center ring-2 ring-white dark:ring-zinc-900 z-3">
-            <ThumbsUpIcon className="size-2.5 fill-current" />
-        </div>
-        {/* Heart Badge (Red/Pink) */}
-        <div className="size-4.5 rounded-full bg-rose-500 text-white flex items-center justify-center ring-2 ring-white dark:ring-zinc-900 z-2">
-            <svg className="size-2.5 fill-current" viewBox="0 0 24 24">
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-            </svg>
-        </div>
-        {/* Celebrate Badge (Green/Teal) */}
-        <div className="size-4.5 rounded-full bg-emerald-500 text-white flex items-center justify-center ring-2 ring-white dark:ring-zinc-900 z-1">
-            <svg className="size-2.5 fill-current" viewBox="0 0 24 24">
-                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-            </svg>
-        </div>
-    </div>
-);
-
 export const LinkedInPostPreview: React.FC<LinkedInProps> = ({
     content = "",
     mediaUrl,
@@ -74,7 +52,7 @@ export const LinkedInPostPreview: React.FC<LinkedInProps> = ({
 }) => {
     const [isExpanded, setIsExpanded] = React.useState(false);
     const displayName = user?.name || "Vedant Mahajan";
-    const userHeadline = user?.headline || "Software Engineer | Full Stack & AI Solutions";
+    const userHeadline = user?.headline || "Your headline";
 
     // Normalize media inputs into an array of image/video URLs
     const getMediaList = (): string[] => {
@@ -335,25 +313,6 @@ export const LinkedInPostPreview: React.FC<LinkedInProps> = ({
                     </button>
                 </div>
             )}
-
-            {/* Reactions & Stats Bar */}
-            <div className="px-4 py-2 flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                <div className="flex items-center gap-1.5">
-                    <LinkedInReactions />
-                    <span className="ml-1 hover:text-sky-600 hover:underline cursor-pointer">
-                        511
-                    </span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <span className="hover:text-sky-600 hover:underline cursor-pointer">
-                        57 comments
-                    </span>
-                    <span>•</span>
-                    <span className="hover:text-sky-600 hover:underline cursor-pointer">
-                        117 reposts
-                    </span>
-                </div>
-            </div>
 
             {/* Divider Line */}
             <div className="mx-4 border-t border-slate-200 dark:border-zinc-800" />

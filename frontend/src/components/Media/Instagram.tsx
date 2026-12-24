@@ -275,14 +275,14 @@ export const InstagramPostPreview: React.FC<InstagramPreviewProps> = ({
                         <button className="size-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-colors">
                             <HeartIcon className="size-5 fill-white" />
                         </button>
-                        <span className="text-[10px] font-semibold drop-shadow-md">24.5K</span>
+                        <span className="text-[10px] font-semibold drop-shadow-md">Like</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
                         <button className="size-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center hover:bg-black/60 transition-colors">
                             <MessageCircleIcon className="size-5 fill-white" />
                         </button>
                         <span className="text-[10px] font-semibold drop-shadow-md">
-                            {commentsEnabled ? "382" : "Off"}
+                            {commentsEnabled ? "Comment" : "Off"}
                         </span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
@@ -496,12 +496,6 @@ export const InstagramPostPreview: React.FC<InstagramPreviewProps> = ({
                 </button>
             </div>
 
-            {/* Social Proof Line */}
-            <div className="px-3 text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <div className="size-3.5 rounded-full bg-slate-300 dark:bg-zinc-700 shrink-0" />
-                <span>Liked by <strong>alok_kumar</strong> and <strong>1,842 others</strong></span>
-            </div>
-
             {/* Caption */}
             <div className="px-3 pt-1 text-xs leading-snug text-slate-800 dark:text-zinc-200">
                 <span className="font-bold mr-1.5 text-slate-900 dark:text-white">{username}</span>
@@ -511,7 +505,7 @@ export const InstagramPostPreview: React.FC<InstagramPreviewProps> = ({
             {/* Comments status */}
             <div className="px-3 pt-1 text-[11px] text-slate-400 dark:text-zinc-500">
                 {commentsEnabled ? (
-                    <span className="hover:text-slate-600 cursor-pointer">View all 34 comments</span>
+                    <span className="hover:text-slate-600 cursor-pointer">Add a comment...</span>
                 ) : (
                     <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
                         <EyeOffIcon className="size-3" /> Comments turned off for this post

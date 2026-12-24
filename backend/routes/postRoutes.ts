@@ -1,7 +1,7 @@
 import express from "express";
 import { protect } from "../middlewares/authMiddleware.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
-import { deletePost, getPostAnalytics, getPosts, schedulePost, getSignedUploadUrl, reschedulePost } from "../controllers/postController.js";
+import { deletePost, getDashboardAnalytics, getPostAnalytics, getPosts, schedulePost, getSignedUploadUrl, reschedulePost } from "../controllers/postController.js";
 import { deleteGeneration, generatePost, getGenerations, generateCaptionVariations } from "../controllers/generationController.js";
 import { upload } from "../config/multer.js";
 import { evaluateScheduledPosts } from "../services/schedulerService.js";
@@ -19,6 +19,7 @@ postRouter.get('/cron-trigger', async (_req, res) => {
 });
 
 postRouter.get('/', protect, getPosts);
+postRouter.get('/analytics/summary', protect, getDashboardAnalytics);
 postRouter.get('/:id/analytics', protect, getPostAnalytics);
 postRouter.delete('/:id', protect, deletePost);
 postRouter.patch('/:id/reschedule', protect, reschedulePost);
