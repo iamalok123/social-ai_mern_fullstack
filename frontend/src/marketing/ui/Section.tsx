@@ -17,9 +17,9 @@ export function Section({ id, title, text, children, className = "" }: SectionPr
         <section id={id} className={`py-14 md:py-20 scroll-mt-16 ${className}`}>
             <Container>
                 {title && (
-                    <div className="mb-9 max-w-2xl md:mb-12">
+                    <div className="mx-auto mb-9 max-w-3xl text-center md:mb-12">
                         <h2 className="font-sans text-3xl font-semibold tracking-tight text-balance text-ink md:text-5xl md:leading-[1.08]">{title}</h2>
-                        {text && <p className="mt-4 text-lg text-muted text-pretty">{text}</p>}
+                        {text && <p className="mt-3 text-lg text-muted text-pretty">{text}</p>}
                     </div>
                 )}
                 {children}

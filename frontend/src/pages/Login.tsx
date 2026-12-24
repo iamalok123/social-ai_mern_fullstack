@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { MailIcon, LockIcon, ArrowRightIcon, User2Icon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
@@ -21,10 +21,9 @@ let latestGoogleCallback: ((response: any) => void) | null = null;
 
 export default function Login() {
     const [searchParams] = useSearchParams();
-    const location = useLocation();
     const [loginState, setLoginState] = useState(searchParams.get("mode") !== "signup");
     const [name, setName] = useState("");
-    const [email, setEmail] = useState<string>(location.state?.email ?? "");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);

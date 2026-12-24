@@ -18,7 +18,7 @@ export default function LiveComposer({ only }: { only?: ChannelSlug }) {
     return (
         <div className="pop-edge grid overflow-hidden rounded-3xl bg-surface text-left lg:grid-cols-2">
             <div className="flex flex-col p-5 sm:p-7">
-                <label htmlFor={`${id}-text`} className="font-sans text-lg font-semibold">Try it. Type your post.</label>
+                <label htmlFor={`${id}-text`} className="font-sans text-lg font-semibold">Type your post</label>
                 <textarea
                     id={`${id}-text`}
                     value={text}

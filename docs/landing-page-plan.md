@@ -363,6 +363,16 @@ I'll use these defaults unless you say otherwise.
 - **Preview cards.** The app's previews showed made-up likes, comments and subscribers. These are gone, in the app as well as on the site.
 - **Dashboard analytics.** Fixed in the same branch. The numbers now come from the connected networks through `GET /api/posts/analytics/summary`. A number a network doesn't report shows as a dash.
 
+### Second pass: less text, more motion
+
+Sections 5 and 6 describe the first version. After feedback, most copy was replaced with animated graphics:
+
+- **Hero:** the email field is gone, leaving one button. An animation shows a post being written once and landing on five networks.
+- **Infographics:** the limits table is now a scale drawing of the five character limits. Steps, audiences, extras and pricing are illustrated.
+- **Product panels:** each has a looping scene and a short title, with no paragraph.
+- **Inner pages:** channel pages show the formats you can publish. Feature pages show where the feature sits in the workflow.
+- **Motion rules:** animations play only on screen, stop with the pause button, and are off for people who prefer reduced motion. Every graphic is complete without them. They live in `marketing/motion.css`.
+
 ### Measured
 
 | Check | Result |

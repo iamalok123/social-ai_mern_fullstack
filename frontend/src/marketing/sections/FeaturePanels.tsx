@@ -8,17 +8,19 @@ import FeatureVisual from "../visuals/FeatureVisual";
 
 export default function FeaturePanels() {
     return (
-        <Section title="From first thought to published post" text="Four parts that work together, so you're not copying text between tabs.">
+        <Section title="Idea to published">
             <div className="grid gap-5 lg:grid-cols-2">
                 {FEATURES.map((feature) => (
-                    <article key={feature.slug} className={`on-pop group relative flex flex-col rounded-3xl p-5 text-night sm:p-8 ${POP_BG[feature.color]}`}>
+                    <article key={feature.slug} className={`on-pop halftone group relative flex flex-col overflow-hidden rounded-3xl p-5 text-night sm:p-8 ${POP_BG[feature.color]}`}>
                         <FeatureVisual slug={feature.slug} />
-                        <h3 className="mt-6 font-sans text-2xl font-semibold tracking-tight md:text-3xl">{feature.cardTitle}</h3>
-                        <p className="mt-2 max-w-md text-lg text-pretty">{feature.cardText}</p>
-                        <Link to={featurePath(feature.slug)} className="mt-5 inline-flex w-fit items-center gap-2 font-semibold after:absolute after:inset-0 after:rounded-3xl">
-                            Explore {feature.name}
-                            <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                        </Link>
+                        <h3 className="mt-6 font-sans text-2xl font-semibold tracking-tight md:text-4xl">
+                            <Link to={featurePath(feature.slug)} className="flex items-center justify-between gap-4 after:absolute after:inset-0 after:rounded-3xl">
+                                {feature.cardTitle}
+                                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-night text-paper transition-transform group-hover:translate-x-1">
+                                    <ArrowRight className="size-6" aria-hidden="true" />
+                                </span>
+                            </Link>
+                        </h3>
                     </article>
                 ))}
             </div>

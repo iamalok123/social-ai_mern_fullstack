@@ -43,11 +43,9 @@ export interface Feature {
     menuText: string;
     /** Used by the home page panel. */
     cardTitle: string;
-    cardText: string;
     /** Used by the feature page. */
     headline: string;
     intro: string;
     benefits: IconItem[];
-    details: TextItem[];
     faqs: Faq[];
 }

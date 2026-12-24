@@ -1,22 +1,29 @@
 import type { IconItem, PopColor } from "../content/types";
 import Icon from "../ui/Icon";
+import { order } from "../ui/order";
+import Scene from "../ui/Scene";
 import { POP_BG } from "../ui/styles";
 
-/** Items without their own colour use `color`. */
-export default function ToolGrid({ items, color = "sun" }: { items: (IconItem & { color?: PopColor })[]; color?: PopColor }) {
+const MOTIONS = ["a-wobble", "a-beat", "a-slide"];
+
+export default function ToolGrid({ items, color }: { items: IconItem[]; color: PopColor }) {
     return (
-        <ul className="grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item) => (
-                <li key={item.title} className="flex gap-4">
-                    <span className={`flex size-12 shrink-0 items-center justify-center rounded-2xl text-night ${POP_BG[item.color ?? color]}`}>
-                        <Icon name={item.icon} className="size-6" />
-                    </span>
-                    <div>
-                        <h3 className="font-sans text-xl font-semibold">{item.title}</h3>
-                        <p className="mt-1 text-muted text-pretty">{item.text}</p>
-                    </div>
-                </li>
-            ))}
-        </ul>
+        <Scene>
+            <ul className="grid gap-6 md:grid-cols-3">
+                {items.map((item, index) => (
+                    <li key={item.title} className="pop-in overflow-hidden rounded-3xl border border-line bg-surface text-center" style={order(index)}>
+                        <div className={`halftone flex h-44 items-center justify-center text-night ${POP_BG[color]}`}>
+                            <span className={`flex size-24 items-center justify-center rounded-full border-2 border-night bg-white ${MOTIONS[index % MOTIONS.length]}`}>
+                                <Icon name={item.icon} className="size-11" />
+                            </span>
+                        </div>
+                        <div className="p-6">
+                            <h3 className="font-sans text-xl font-semibold">{item.title}</h3>
+                            <p className="mt-1 text-muted text-pretty">{item.text}</p>
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        </Scene>
     );
 }

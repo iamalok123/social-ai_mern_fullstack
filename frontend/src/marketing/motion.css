@@ -1,0 +1,125 @@
+/*
+ * Motion for the marketing site.
+ * Base styles are always the finished picture; keyframes only describe how it gets there.
+ * That way reduced motion, which removes animations, still shows every graphic complete.
+ */
+.mkt .scene:not([data-play]) *,
+.mkt[data-motion="off"] * {
+    animation-play-state: paused !important;
+}
+
+.mkt .pop-in {
+    transition: opacity 0.35s ease, scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+    transition-delay: calc(var(--i, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mkt .scene:not([data-seen]) .pop-in {
+        opacity: 0;
+        scale: 0.6;
+    }
+}
+
+/* Comic-print dots used behind graphics */
+.mkt .halftone {
+    background-image: radial-gradient(rgb(31 26 36 / 0.13) 22%, transparent 24%);
+    background-size: 16px 16px;
+}
+
+.mkt .fill-box {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* ---- small, reusable loops ---- */
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes wobble { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes spin-full { to { transform: rotate(360deg); } }
+@keyframes spin-back { to { transform: rotate(-360deg); } }
+@keyframes slide-x { 50% { transform: translateX(7px); } }
+@keyframes drop { 50% { transform: translateY(6px); } }
+@keyframes beat { 0%, 40%, 100% { transform: scale(1); } 20% { transform: scale(1.18); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes float-up { 0% { opacity: 0; transform: translateY(10px) scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1.1); } }
+
+.mkt .a-bob { animation: bob 4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.7s); }
+.mkt .a-wobble { animation: wobble 3s ease-in-out infinite; }
+.mkt .a-spin { animation: spin-full 24s linear infinite; }
+.mkt .a-spin-back { animation: spin-back 24s linear infinite; }
+.mkt .a-hour { animation: spin-full 24s linear infinite; }
+.mkt .a-minute { animation: spin-full 4s linear infinite; }
+.mkt .a-slide { animation: slide-x 1.8s ease-in-out infinite; }
+.mkt .a-drop { animation: drop 1.6s ease-in-out infinite; }
+.mkt .a-beat { animation: beat 2s ease-in-out infinite; }
+.mkt .a-steam { animation: steam 2.8s ease-out infinite both; animation-delay: calc(var(--i, 0) * 0.6s); }
+.mkt .a-float { animation: float-up 3s ease-out infinite both; animation-delay: calc(var(--i, 0) * 0.9s); }
+
+/* ---- hero: one post travels to five networks (9s) ---- */
+@keyframes post-type { 0%, 3% { clip-path: inset(0 100% 0 0); } 15%, 100% { clip-path: inset(0); } }
+@keyframes post-image { 0%, 15% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; transform: scale(1.08); } 23%, 100% { transform: none; } }
+@keyframes post-send { 0%, 25%, 31%, 100% { transform: none; box-shadow: 0 4px 0 0 #1f1a24; } 28% { transform: translateY(4px); box-shadow: 0 0 0 0 #1f1a24; } }
+@keyframes post-travel { 0%, 29% { stroke-dashoffset: 12; opacity: 0; } 30% { opacity: 1; } 43% { stroke-dashoffset: -100; opacity: 1; } 44%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes post-land { 0%, 42% { opacity: 0; transform: scale(0.7); } 46% { opacity: 1; transform: scale(1.07); } 49%, 95% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes post-tick { 0%, 50% { transform: scale(0); } 54% { transform: scale(1.3); } 57%, 95% { transform: none; } 100% { transform: scale(0); } }
+@keyframes post-love { 0%, 58% { opacity: 0; transform: translateY(0) scale(0.4); } 63% { opacity: 1; } 78%, 100% { opacity: 0; transform: translateY(-60px) scale(1.2); } }
+
+/* Starts late in the loop, so the first thing seen is the finished picture. */
+.mkt .post-flow * { --d: calc(var(--i, 0) * 0.16s - 5.6s); }
+.mkt .post-type { animation: post-type 9s steps(22) infinite both; animation-delay: var(--d); }
+.mkt .post-image { animation: post-image 9s ease-out infinite both; animation-delay: var(--d); }
+.mkt .post-send { animation: post-send 9s ease infinite both; animation-delay: var(--d); }
+.mkt .post-travel { opacity: 0; stroke-dasharray: 12 200; animation: post-travel 9s ease-in infinite both; animation-delay: var(--d); }
+.mkt .post-land { animation: post-land 9s ease-out infinite both; animation-delay: var(--d); }
+.mkt .post-tick { animation: post-tick 9s ease-out infinite both; animation-delay: var(--d); }
+.mkt .post-love { opacity: 0; animation: post-love 9s ease-out infinite both; animation-delay: var(--d); }
+
+/* ---- ideas: a card moves to the next column (6s) ---- */
+@keyframes idea-move {
+    0%, 18% { transform: translate(calc(-100% - var(--gap)), 0); }
+    26% { transform: translate(calc(-100% - var(--gap)), -10px) rotate(-6deg); }
+    48% { transform: translate(0, -10px) rotate(5deg); }
+    56%, 92% { transform: none; opacity: 1; }
+    98%, 100% { transform: none; opacity: 0; }
+}
+.mkt .idea-move { animation: idea-move 6s ease-in-out infinite both; }
+
+/* ---- create: prompt turns into a post (7s) ---- */
+@keyframes make-type { 0%, 4% { clip-path: inset(0 100% 0 0); } 26%, 100% { clip-path: inset(0); } }
+@keyframes make-spark { 0%, 26% { transform: scale(0); } 32% { transform: scale(1.3) rotate(40deg); } 44% { transform: scale(1) rotate(180deg); } 50%, 100% { transform: scale(1) rotate(180deg); } }
+@keyframes make-paint { 0%, 38% { clip-path: circle(0% at 50% 50%); } 58%, 100% { clip-path: circle(75% at 50% 50%); } }
+@keyframes make-line { 0%, 48% { transform: scaleX(0); } 64%, 100% { transform: none; } }
+.mkt .make-type { animation: make-type 7s steps(18) infinite both; }
+.mkt .make-spark { animation: make-spark 7s ease-in-out infinite both; }
+.mkt .make-paint { animation: make-paint 7s ease-out infinite both; }
+.mkt .make-line { transform-origin: left; animation: make-line 7s ease-out infinite both; animation-delay: calc(var(--i, 0) * 0.18s); }
+
+/* ---- previews: three cards take turns at the front (9s) ---- */
+@keyframes shuffle-card {
+    0%, 26%, 100% { transform: translate(0, 0) scale(1); z-index: 3; }
+    33%, 59% { transform: translate(-52%, 5%) rotate(-9deg) scale(0.78); z-index: 1; }
+    66%, 93% { transform: translate(52%, 5%) rotate(9deg) scale(0.78); z-index: 2; }
+}
+.mkt .shuffle-card { transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 1)); animation: shuffle-card 9s cubic-bezier(0.6, 0, 0.3, 1) infinite; animation-delay: calc(var(--i) * -3s); }
+
+/* ---- publish: drag a post to another day (6s) ---- */
+@keyframes day-move {
+    0%, 16% { transform: translateX(calc(-200% - var(--gap) * 2)); }
+    24% { transform: translateX(calc(-200% - var(--gap) * 2)) rotate(-8deg) scale(1.1); }
+    50% { transform: translateX(0) rotate(6deg) scale(1.1); }
+    57%, 100% { transform: none; }
+}
+@keyframes day-tick { 0%, 62% { transform: scale(0); } 68% { transform: scale(1.4); } 73%, 100% { transform: none; } }
+@keyframes day-cursor { 0%, 60% { opacity: 1; } 68%, 100% { opacity: 0; } }
+.mkt .day-move { animation: day-move 6s ease-in-out infinite both; }
+.mkt .day-tick { animation: day-tick 6s ease-out infinite both; }
+.mkt .day-cursor { opacity: 0; animation: day-cursor 6s linear infinite both; }
+
+/* ---- steps ---- */
+@keyframes dash-flow { to { stroke-dashoffset: -48; } }
+@keyframes plane { 0% { left: 14%; opacity: 0; } 8%, 92% { opacity: 1; } 50% { translate: 0 -14px; } 100% { left: 84%; opacity: 0; } }
+@keyframes write-line { 0% { transform: scaleX(0); } 30%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes pencil { 0% { transform: translate(-34px, -26px); } 28% { transform: translate(38px, -26px); } 34% { transform: translate(-34px, 0); } 60% { transform: translate(38px, 0); } 66% { transform: translate(-34px, 26px); } 90%, 100% { transform: translate(10px, 26px); } }
+.mkt .dash-flow { animation: dash-flow 2.4s linear infinite; }
+.mkt .plane { left: 49%; animation: plane 5s ease-in-out infinite; }
+.mkt .write-line { transform-origin: left; animation: write-line 4s ease-out infinite both; animation-delay: calc(var(--i, 0) * 1.25s); }
+.mkt .pencil { animation: pencil 4s ease-in-out infinite; }

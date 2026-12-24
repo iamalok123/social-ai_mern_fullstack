@@ -1,9 +1,15 @@
 import { SIGNUP_PATH } from "../content/navigation";
 import { ButtonLink } from "../ui/Button";
 
-export default function AccountButton({ signedIn, className }: { signedIn: boolean; className?: string }) {
+interface AccountButtonProps {
+    signedIn: boolean;
+    className?: string;
+    size?: "md" | "lg";
+}
+
+export default function AccountButton({ signedIn, className, size }: AccountButtonProps) {
     return (
-        <ButtonLink to={signedIn ? "/dashboard" : SIGNUP_PATH} className={className}>
+        <ButtonLink to={signedIn ? "/dashboard" : SIGNUP_PATH} className={className} size={size}>
             {signedIn ? "Open dashboard" : "Start free"}
         </ButtonLink>
     );
