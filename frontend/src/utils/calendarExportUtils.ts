@@ -54,6 +54,7 @@ export function generateIcsContent(posts: Post[]): string {
     ];
 
     for (const post of scheduledPosts) {
+        if (!post.scheduledFor) continue;
         const startDate = new Date(post.scheduledFor);
         if (isNaN(startDate.getTime())) continue;
 
