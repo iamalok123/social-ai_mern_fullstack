@@ -1,16 +1,27 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
+import { NAV_ITEM } from "./navStyles";
+
+const COLORS = {
+    sun: { hover: "hover:bg-pop-sun aria-expanded:bg-pop-sun", active: "bg-pop-sun text-night" },
+    sky: { hover: "hover:bg-pop-sky aria-expanded:bg-pop-sky", active: "bg-pop-sky text-night" },
+};
 
 interface NavMenuProps {
     label: string;
+    /** Path prefix of the pages in this menu; the link stays lit while on one of them. */
+    section: string;
+    color: keyof typeof COLORS;
     children: (close: () => void) => ReactNode;
 }
 
-export default function NavMenu({ label, children }: NavMenuProps) {
+export default function NavMenu({ label, section, color, children }: NavMenuProps) {
     const [open, setOpen] = useState(false);
     const root = useRef<HTMLDivElement>(null);
     const button = useRef<HTMLButtonElement>(null);
     const id = useId();
+    const active = useLocation().pathname.startsWith(`${section}/`);
     const close = () => setOpen(false);
 
     useEffect(() => {
@@ -45,7 +56,7 @@ export default function NavMenu({ label, children }: NavMenuProps) {
                 aria-expanded={open}
                 aria-controls={id}
                 onClick={() => setOpen(!open)}
-                className="flex h-11 items-center gap-1.5 rounded-full px-4 font-medium hover:bg-ink/6 aria-expanded:bg-ink/6 transition-colors"
+                className={`${NAV_ITEM} ${COLORS[color].hover} ${active ? COLORS[color].active : ""}`}
             >
                 {label}
                 <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -53,9 +64,9 @@ export default function NavMenu({ label, children }: NavMenuProps) {
             <div
                 id={id}
                 hidden={!open}
-                className="absolute left-0 top-full mt-2 w-[620px] rounded-3xl border border-line bg-surface p-3 shadow-xl shadow-night/10"
+                className="menu-in pop-edge absolute left-0 top-full mt-5 rounded-3xl bg-surface p-3"
             >
-                <div className="grid grid-cols-2 gap-1">{children(close)}</div>
+                <div className="grid auto-cols-[6.75rem] xl:auto-cols-[8rem] grid-flow-col gap-3">{children(close)}</div>
             </div>
         </div>
     );

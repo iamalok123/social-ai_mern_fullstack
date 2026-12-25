@@ -33,8 +33,8 @@ export const SMALL_TOOLS: { icon: IconName; motion: string; color: PopColor; tit
 ];
 
 export const HOME_FAQS: Faq[] = [
-    { question: "What does the AI do?", answer: "It suggests post ideas, writes first drafts and variations, and creates images from a prompt. You decide what gets published." },
+    { question: "What does the AI do?", answer: "It suggests ideas, writes and rewrites posts, makes a version for each network and can plan a whole week. Answer a few questions once, and it writes for your topic and in your voice. You decide what gets published." },
     { question: "Do posts publish automatically?", answer: "Yes. Connect an account, choose a time, and the post goes out on its own." },
-    { question: "Can one post go to several networks?", answer: "Yes. The text is shared, and each network has its own settings, such as the format on Instagram or the title on YouTube." },
+    { question: "Can one post go to several networks?", answer: "Yes. Share one text or write a version for each network. Every network also keeps its own settings, such as the format on Instagram or the title on YouTube." },
     { question: "How do I connect my accounts?", answer: "You sign in on the network's own page and approve access. Social AI never sees your password for that network." },
 ];

@@ -30,8 +30,8 @@ export const FEATURES: Feature[] = [
         headline: "From a rough thought to a first draft",
         intro: "Describe your post, choose a tone, and start editing instead of staring at a blank box.",
         benefits: [
-            { icon: "sparkles", title: "Five tones", text: "Professional, creative, funny, minimalist or excited." },
-            { icon: "shuffle", title: "Caption variations", text: "Generate several takes on one idea and pick your favourite." },
+            { icon: "sparkles", title: "In your voice", text: "Answer a few questions once. The AI keeps your topic and tone in mind." },
+            { icon: "calendar", title: "A week at once", text: "Get a week of drafts, then change and schedule each one." },
             { icon: "image", title: "Matching images", text: "Create an image with the caption when you don't have a photo." },
         ],
         faqs: [

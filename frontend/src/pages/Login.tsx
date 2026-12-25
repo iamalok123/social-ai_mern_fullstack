@@ -1,9 +1,16 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { MailIcon, LockIcon, ArrowRightIcon, User2Icon, EyeIcon, EyeOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { api, API_PATHS } from "../api/axios";
+import { usePageMeta } from "../marketing/hooks/usePageMeta";
+import Logo from "../marketing/layout/Logo";
+import MotionToggle from "../marketing/layout/MotionToggle";
+import ThemeButton from "../marketing/layout/ThemeButton";
+import { PostFlowPanel } from "../marketing/visuals/PostFlow";
+import "../marketing/marketing.css";
 
 const GOOGLE_SCRIPT_URL = "https://accounts.google.com/gsi/client";
 
@@ -16,12 +23,19 @@ const loadGoogleScript = () => {
     document.head.appendChild(script);
 };
 
+const FIELD = "h-13 w-full rounded-2xl border-2 border-outline bg-canvas pl-12 pr-4 text-base text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60";
+const FIELD_ICON = "pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted";
+const MODES = [
+    { login: true, label: "Log in", active: "bg-pop-sky" },
+    { login: false, label: "Sign up", active: "bg-pop-mint" },
+];
+
 let isGsiInitialized = false;
 let latestGoogleCallback: ((response: any) => void) | null = null;
 
 export default function Login() {
-    const [searchParams] = useSearchParams();
-    const [loginState, setLoginState] = useState(searchParams.get("mode") !== "signup");
+    const [searchParams, setSearchParams] = useSearchParams();
+    const loginState = searchParams.get("mode") !== "signup";
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -30,6 +44,13 @@ export default function Login() {
     const [googleLoading, setGoogleLoading] = useState(false);
     const navigate = useNavigate();
     const { login, user } = useAuth();
+    const { theme } = useTheme();
+    const [paused, setPaused] = useState(false);
+    const busy = loading || googleLoading;
+    usePageMeta(
+        loginState ? "Log in | Social AI" : "Create your free account | Social AI",
+        "Log in to Social AI or create a free account to draft, preview and schedule posts for five networks.",
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -127,9 +148,9 @@ export default function Login() {
                 if (btnContainer) {
                     btnContainer.innerHTML = "";
                     (window as any).google.accounts.id.renderButton(btnContainer, {
-                        theme: document.documentElement.classList.contains("dark") ? "filled_black" : "outline",
+                        theme: theme === "dark" ? "filled_black" : "outline",
                         size: "large",
-                        width: "360",
+                        width: String(Math.min(400, btnContainer.clientWidth)),
                         text: "continue_with",
                         shape: "pill",
                     });
@@ -148,115 +169,112 @@ export default function Login() {
             }, 300);
             return () => clearInterval(timer);
         }
-    }, [user]);
+    }, [user, theme]);
 
     return (
-        <div className="min-h-screen bg-slate-100 dark:bg-black text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 transition-colors">
-            <div className="relative w-full max-w-md">
-                <div className="bg-white dark:bg-zinc-950 rounded-2xl shadow-xl border border-slate-200 dark:border-zinc-800/80 p-8 transition-all">
-                    <div className="flex flex-col items-center mb-8">
-                        <Link to="/" className="flex items-center gap-2">
-                            <img src="/logo.svg" alt="Logo" className="size-7" />
-                            <h1 className="text-2xl font-serif text-slate-900 dark:text-white">Social AI</h1>
-                        </Link>
-                        <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">
-                            {loginState ? "Sign in to your Dashboard" : "Create your Social AI account"}
-                        </p>
-                    </div>
+        <div data-motion={paused ? "off" : undefined} className="mkt flex min-h-screen flex-col bg-ground font-body text-ink">
+            <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-5 pt-5 sm:px-8">
+                <Logo />
+                <ThemeButton />
+            </header>
 
-                    {/* Google OAuth Button Container */}
-                    <div className="flex flex-col items-center justify-center mb-6 min-h-11 relative">
-                        {googleLoading && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-white/90 dark:bg-zinc-950/90 z-10 rounded-full">
-                                <span className="text-xs font-medium text-orange-600 dark:text-orange-400 animate-pulse">Signing in with Google...</span>
-                            </div>
+            <main className="mx-auto flex w-full max-w-[1100px] flex-1 items-center px-4 py-8 sm:px-8">
+                <div className="pop-edge mx-auto grid w-full max-w-lg overflow-hidden rounded-3xl bg-surface lg:max-w-none lg:grid-cols-2">
+                    <div className="px-5 py-8 sm:px-10 lg:py-12">
+                        <div role="group" aria-label="Log in or sign up" className="mb-8 grid grid-cols-2 gap-1 rounded-full border-2 border-outline p-1">
+                            {MODES.map((mode) => (
+                                <button
+                                    key={mode.label}
+                                    type="button"
+                                    aria-pressed={mode.login === loginState}
+                                    disabled={busy}
+                                    onClick={() => setSearchParams(mode.login ? {} : { mode: "signup" }, { replace: true })}
+                                    className={`h-11 rounded-full font-semibold transition-colors ${mode.login === loginState ? `${mode.active} text-night` : "hover:bg-ink/8"}`}
+                                >
+                                    {mode.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <h1 className="mb-6 text-center font-sans text-4xl font-semibold tracking-tight">
+                            {loginState ? "Welcome back" : "Start for free"}
+                        </h1>
+
+                        {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+                            <>
+                                <div className="relative flex min-h-11 items-center justify-center">
+                                    <div id="googleSignInBtn" className="flex w-full justify-center" />
+                                    {googleLoading && (
+                                        <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-surface font-semibold">Signing in with Google...</p>
+                                    )}
+                                </div>
+                                <div className="my-6 flex items-center gap-4 text-sm text-muted">
+                                    <span className="h-0.5 flex-1 bg-line" />or<span className="h-0.5 flex-1 bg-line" />
+                                </div>
+                            </>
                         )}
-                        <div id="googleSignInBtn" className="w-full flex justify-center" />
-                    </div>
 
-                    <div className="relative flex items-center justify-center mb-6">
-                        <div className="border-t border-slate-200 dark:border-zinc-800 w-full" />
-                        <span className="bg-white dark:bg-zinc-950 px-3 text-xs text-slate-400 dark:text-zinc-500 uppercase tracking-wider absolute">or</span>
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="space-y-5 text-sm">
-                        {!loginState && (
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            {!loginState && (
+                                <div>
+                                    <label htmlFor="login-name" className="mb-1.5 block font-semibold">Name</label>
+                                    <div className="relative">
+                                        <User2Icon className={FIELD_ICON} aria-hidden="true" />
+                                        <input id="login-name" type="text" required autoComplete="name" disabled={busy} className={FIELD} value={name} onChange={(e) => setName(e.target.value)} />
+                                    </div>
+                                </div>
+                            )}
                             <div>
-                                <label className="block mb-1.5 text-slate-700 dark:text-zinc-300">Name</label>
+                                <label htmlFor="login-email" className="mb-1.5 block font-semibold">Email</label>
                                 <div className="relative">
-                                    <User2Icon className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                                    <input type="text" required autoComplete="name" disabled={loading || googleLoading} placeholder="Enter your name" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={name} onChange={(e) => setName(e.target.value)} />
+                                    <MailIcon className={FIELD_ICON} aria-hidden="true" />
+                                    <input id="login-email" type="email" required autoComplete="email" disabled={busy} placeholder="you@company.com" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} />
                                 </div>
                             </div>
-                        )}
-                        <div>
-                            <label className="block mb-1.5 text-slate-700 dark:text-zinc-300">Email</label>
-                            <div className="relative">
-                                <MailIcon className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                                <input type="email" required autoComplete="email" disabled={loading || googleLoading} placeholder="you@company.com" className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" value={email} onChange={(e) => setEmail(e.target.value)} />
+                            <div>
+                                <label htmlFor="login-password" className="mb-1.5 block font-semibold">Password</label>
+                                <div className="relative">
+                                    <LockIcon className={FIELD_ICON} aria-hidden="true" />
+                                    <input
+                                        id="login-password"
+                                        type={showPassword ? "text" : "password"}
+                                        required
+                                        minLength={6}
+                                        autoComplete={loginState ? "current-password" : "new-password"}
+                                        disabled={busy}
+                                        placeholder={loginState ? undefined : "At least 6 characters"}
+                                        className={`${FIELD} pr-13`}
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        disabled={busy}
+                                        className="absolute right-1 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-xl text-muted hover:text-ink disabled:opacity-60"
+                                        aria-label={showPassword ? "Hide password" : "Show password"}
+                                    >
+                                        {showPassword ? <EyeOffIcon className="size-5" /> : <EyeIcon className="size-5" />}
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        <div>
-                            <label className="block mb-1.5 text-slate-700 dark:text-zinc-300">Password</label>
-                            <div className="relative">
-                                <LockIcon className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
-                                <input 
-                                    type={showPassword ? "text" : "password"} 
-                                    required 
-                                    minLength={6}
-                                    autoComplete={loginState ? "current-password" : "new-password"}
-                                    disabled={loading || googleLoading}
-                                    placeholder="••••••••" 
-                                    className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white outline-orange-500 border border-slate-200 dark:border-zinc-800 rounded-full transition-all disabled:opacity-60 disabled:cursor-not-allowed" 
-                                    value={password} 
-                                    onChange={(e) => setPassword(e.target.value)} 
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    disabled={loading || googleLoading}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 focus:outline-none transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
-                                >
-                                    {showPassword ? (
-                                        <EyeOffIcon className="size-4" />
-                                    ) : (
-                                        <EyeIcon className="size-4" />
-                                    )}
-                                </button>
-                            </div>
-                        </div>
 
-                        <button type="submit" disabled={loading || googleLoading} className="w-full py-3 px-4 bg-linear-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-medium rounded-full text-sm transition-all shadow-md shadow-orange-500/20 disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer">
-                            {loading ? (
-                                loginState ? "Signing in..." : "Creating account..."
-                            ) : (
-                                <>
-                                    {loginState ? "Sign In" : "Sign Up"} <ArrowRightIcon className="size-4" />
-                                </>
-                            )}
-                        </button>
-                    </form>
-
-                    <div className="mt-6 text-center text-sm text-slate-500 dark:text-zinc-400">
-                        {loginState ? (
-                            <>
-                                Don&apos;t have an account?{" "}
-                                <button onClick={() => setLoginState(false)} className="text-orange-600 dark:text-orange-400 hover:underline font-medium">
-                                    Create one free
-                                </button>
-                            </>
-                        ) : (
-                            <>
-                                Already have an account?{" "}
-                                <button onClick={() => setLoginState(true)} className="text-orange-600 dark:text-orange-400 hover:underline font-medium">
-                                    Sign In
-                                </button>
-                            </>
-                        )}
+                            <button type="submit" disabled={busy} className="pop-edge pop-press mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-lg font-semibold text-night disabled:cursor-not-allowed disabled:opacity-60">
+                                {loading ? (
+                                    loginState ? "Logging in..." : "Creating account..."
+                                ) : (
+                                    <>
+                                        {loginState ? "Log in" : "Create account"} <ArrowRightIcon className="size-5" aria-hidden="true" />
+                                    </>
+                                )}
+                            </button>
+                        </form>
                     </div>
+
+                    <div className="hidden border-l-2 border-outline lg:block"><PostFlowPanel /></div>
                 </div>
-            </div>
+            </main>
+            <div className="hidden lg:block"><MotionToggle paused={paused} onToggle={() => setPaused(!paused)} /></div>
         </div>
     );
 }

@@ -1,63 +1,4 @@
-@import "@fontsource-variable/figtree";
 @import "./motion.css";
-
-.mkt {
-    --mkt-canvas: #fcfbfd;
-    --mkt-surface: #ffffff;
-    --mkt-ink: #1f1a24;
-    --mkt-muted: #625a6b;
-    --mkt-line: #e6e1ea;
-    --mkt-outline: #1f1a24;
-    --mkt-accent: #c2323a;
-}
-
-.dark .mkt {
-    --mkt-canvas: #141118;
-    --mkt-surface: #1f1a24;
-    --mkt-ink: #f6f3f8;
-    --mkt-muted: #ada4b8;
-    --mkt-line: #38313f;
-    --mkt-outline: #f6f3f8;
-    --mkt-accent: #ff8a84;
-}
-
-.mkt :focus-visible {
-    outline: 3px solid var(--mkt-accent);
-    outline-offset: 3px;
-}
-
-/* On coloured panels and the night band the outline follows the text colour. */
-.mkt .on-pop :focus-visible {
-    outline-color: currentColor;
-}
-
-/* The signature "pressed sticker" edge used by main buttons and the composer. */
-.mkt .pop-edge {
-    border: 2px solid var(--mkt-outline);
-    box-shadow: 0 4px 0 0 var(--mkt-outline);
-}
-
-.mkt .pop-press {
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.mkt .pop-press:hover {
-    transform: translateY(1px);
-    box-shadow: 0 3px 0 0 var(--mkt-outline);
-}
-
-.mkt .pop-press:active {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 0 var(--mkt-outline);
-}
-
-.mkt .marker {
-    background: linear-gradient(var(--color-pop-sun), var(--color-pop-sun)) 0 88% / 100% 34% no-repeat;
-}
-
-.dark .mkt .marker {
-    background-image: linear-gradient(#8a5a00, #8a5a00);
-}
 
 .mkt details > summary {
     list-style: none;
@@ -80,10 +21,6 @@
 
 .mkt .preview-in {
     animation: preview-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-
-.mkt dialog::backdrop {
-    background: rgb(31 26 36 / 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,7 +14,7 @@ interface SectionProps {
 
 export function Section({ id, title, text, children, className = "" }: SectionProps) {
     return (
-        <section id={id} className={`py-14 md:py-20 scroll-mt-16 ${className}`}>
+        <section id={id} className={`py-14 md:py-20 scroll-mt-20 ${className}`}>
             <Container>
                 {title && (
                     <div className="mx-auto mb-9 max-w-3xl text-center md:mb-12">

@@ -6,26 +6,36 @@ import { order } from "../ui/order";
 import Scene from "../ui/Scene";
 
 interface Box { x: number; y: number; w: number; h: number }
-interface Layout { width: number; height: number; composer: Box; cards: Box[] }
+interface Layout { width: number; height: number; composer: Box; slugs: ChannelSlug[]; cards: Box[] }
 
 const row = (x: number, gap: number, w: number, h: number, tops: number[]): Box[] =>
     tops.map((y, index) => ({ x: x + index * (w + gap), y, w, h }));
 
+const SLUGS: ChannelSlug[] = ["x", "linkedin", "instagram", "facebook", "youtube"];
+
 const WIDE: Layout = {
     width: 1200, height: 560,
     composer: { x: 350, y: 40, w: 500, h: 190 },
+    slugs: SLUGS,
     cards: row(40, 30, 200, 200, [320, 335, 325, 335, 320]),
 };
 const NARROW: Layout = {
     width: 360, height: 400,
     composer: { x: 24, y: 22, w: 312, h: 130 },
+    slugs: SLUGS,
     cards: row(12, 7, 61.6, 118, [244, 256, 248, 256, 244]),
 };
 
-const SLUGS: ChannelSlug[] = ["x", "linkedin", "instagram", "facebook", "youtube"];
+/** Three networks, for a panel that is taller than it is wide. */
+const TALL: Layout = {
+    width: 560, height: 560,
+    composer: { x: 40, y: 20, w: 480, h: 220 },
+    slugs: ["instagram", "x", "youtube"],
+    cards: row(24, 20, 157, 180, [345, 365, 345]),
+};
 
 function Stage({ layout, className }: { layout: Layout; className: string }) {
-    const { width, height, composer, cards } = layout;
+    const { width, height, composer, slugs, cards } = layout;
     const place = ({ x, y, w, h }: Box, index = 0): CSSProperties => ({
         left: `${(x / width) * 100}%`, top: `${(y / height) * 100}%`,
         width: `${(w / width) * 100}%`, height: `${(h / height) * 100}%`, ...order(index),
@@ -64,14 +74,14 @@ function Stage({ layout, className }: { layout: Layout; className: string }) {
             </div>
 
             {cards.map((card, index) => (
-                <div key={SLUGS[index]} className="absolute rounded-xl border-2 border-night bg-white p-1 md:rounded-2xl md:p-3" style={place(card, index)}>
+                <div key={slugs[index]} className="absolute rounded-xl border-2 border-night bg-white p-1 md:rounded-2xl md:p-3" style={place(card, index)}>
                     <div className="mb-1 flex items-center justify-center gap-2 md:mb-2 md:justify-start">
-                        <ChannelIcon slug={SLUGS[index]} className="size-9 md:size-8" />
+                        <ChannelIcon slug={slugs[index]} className="size-9 md:size-8" />
                         <span className="hidden h-2 w-16 rounded-full bg-night/15 md:block" />
                     </div>
                     <div className="relative h-[calc(100%-2.6rem)] rounded-lg bg-night/8 md:rounded-xl">
                         <img src="/sample-post.svg" alt="" className="post-land size-full rounded-lg object-cover md:rounded-xl" />
-                        {SLUGS[index] === "youtube" && (
+                        {slugs[index] === "youtube" && (
                             <span className="post-land absolute inset-0 m-auto flex size-7 items-center justify-center rounded-full bg-white md:size-12">
                                 <Play className="size-3 fill-brand text-brand md:size-5" />
                             </span>
@@ -97,3 +107,11 @@ export default function PostFlow() {
     );
 }
 
+/** The same scene for the side of the login page. */
+export function PostFlowPanel() {
+    return (
+        <Scene decorative className="halftone flex h-full items-center overflow-hidden bg-pop-sun text-night">
+            <Stage layout={TALL} className="" />
+        </Scene>
+    );
+}

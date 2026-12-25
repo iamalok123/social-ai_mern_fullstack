@@ -27,7 +27,6 @@ export interface Channel {
     color: PopColor;
     limits: { characters: number; media: number };
     formats: string;
-    menuText: string;
     headline: string;
     intro: string;
     samplePost: string;
@@ -40,6 +39,7 @@ export interface Feature {
     name: string;
     color: PopColor;
     icon: IconName;
+    /** One line, used in the page title. */
     menuText: string;
     /** Used by the home page panel. */
     cardTitle: string;

@@ -16,7 +16,7 @@ const PricingPage = lazy(() => import("./pages/PricingPage"));
 export default function MarketingApp() {
     const [paused, setPaused] = useState(false);
     return (
-        <div data-motion={paused ? "off" : undefined} className="mkt min-h-screen bg-canvas font-body text-ink">
+        <div data-motion={paused ? "off" : undefined} className="mkt min-h-screen bg-ground font-body text-ink">
             <a href="#main" className="sr-only z-50 rounded-full bg-ink px-5 py-3 font-semibold text-canvas focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
             <ScrollManager />
             <Header />
