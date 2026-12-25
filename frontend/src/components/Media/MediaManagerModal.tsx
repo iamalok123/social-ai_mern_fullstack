@@ -129,11 +129,11 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                 <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
                                     Manage Attached Media
                                 </h3>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                                <span className="text-[13px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
                                     {totalCount} / {maxAllowed}
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                            <p className="text-sm text-slate-500 dark:text-zinc-400 truncate mt-0.5">
                                 {platformName} multi-image gallery • Drag & drop or re-order media
                             </p>
                         </div>
@@ -145,7 +145,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs shadow-sky-500/20"
+                                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm transition-colors cursor-pointer shadow-xs shadow-sky-500/20"
                             >
                                 <PlusIcon className="size-3.5" />
                                 <span>Add Images</span>
@@ -185,13 +185,13 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                             <h4 className="text-sm font-bold text-slate-800 dark:text-zinc-200">
                                 No media attached yet
                             </h4>
-                            <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mt-1 mb-4">
+                            <p className="text-sm text-slate-500 dark:text-zinc-400 max-w-sm mt-1 mb-4">
                                 Add up to {maxAllowed} images for your {platformName} post to create engaging carousels and multi-photo updates.
                             </p>
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs transition-colors cursor-pointer shadow-xs"
+                                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-semibold text-sm transition-colors cursor-pointer shadow-xs"
                             >
                                 <PlusIcon className="size-4" />
                                 <span>Upload Media</span>
@@ -201,11 +201,11 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                         <div className="space-y-3.5">
                             {/* Visual Carousel Reorder Tip Banner */}
                             {totalCount > 1 && (
-                                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-xs text-sky-800 dark:text-sky-300">
+                                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sm text-sky-800 dark:text-sky-300">
                                     <div className="flex items-center gap-2">
                                         <LayersIcon className="size-4 shrink-0 text-sky-600 dark:text-sky-400" />
                                         <span>
-                                            <strong>Carousel Slide Ordering:</strong> Drag thumbnail cards or use the <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-[10px]">◀</kbd> <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-[10px]">▶</kbd> arrows to sequence your carousel slides.
+                                            <strong>Carousel Slide Ordering:</strong> Drag thumbnail cards or use the <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-xs">◀</kbd> <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-zinc-800 border border-sky-300 dark:border-sky-700 font-mono text-xs">▶</kbd> arrows to sequence your carousel slides.
                                         </span>
                                     </div>
                                 </div>
@@ -259,7 +259,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                             )}
 
                                             {/* Number Badge */}
-                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs flex items-center gap-1">
+                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-xs font-mono font-bold shadow-xs flex items-center gap-1">
                                                 <GripVerticalIcon className="size-3 text-white/70" />
                                                 <span>#{overallIndex}</span>
                                             </div>
@@ -279,7 +279,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                                     >
                                                         <ChevronLeftIcon className="size-3" />
                                                     </button>
-                                                    <span className="text-[9px] text-zinc-300 font-mono px-0.5">{overallIndex}</span>
+                                                    <span className="text-xs text-zinc-300 font-mono px-0.5">{overallIndex}</span>
                                                     <button
                                                         type="button"
                                                         disabled={i === mediaFiles.length - 1}
@@ -307,10 +307,10 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
 
                                             {/* Bottom File Name Tag */}
                                             <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
-                                                <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
+                                                <p className="text-xs font-mono text-white/90 truncate leading-tight">
                                                     {file.name}
                                                 </p>
-                                                <span className="text-[9px] text-zinc-400">
+                                                <span className="text-xs text-zinc-400">
                                                     {(file.size / (1024 * 1024)).toFixed(1)} MB
                                                 </span>
                                             </div>
@@ -363,7 +363,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                             )}
 
                                             {/* Number Badge */}
-                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[10px] font-mono font-bold shadow-xs flex items-center gap-1">
+                                            <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-xs text-white text-xs font-mono font-bold shadow-xs flex items-center gap-1">
                                                 <GripVerticalIcon className="size-3 text-white/70" />
                                                 <span>#{overallIndex}</span>
                                             </div>
@@ -383,7 +383,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                                     >
                                                         <ChevronLeftIcon className="size-3" />
                                                     </button>
-                                                    <span className="text-[9px] text-zinc-300 font-mono px-0.5">{overallIndex}</span>
+                                                    <span className="text-xs text-zinc-300 font-mono px-0.5">{overallIndex}</span>
                                                     <button
                                                         type="button"
                                                         disabled={i === existingMediaUrls.length - 1}
@@ -411,7 +411,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
 
                                             {/* Bottom URL Tag */}
                                             <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-black/85 via-black/50 to-transparent p-2 pt-4 pointer-events-none">
-                                                <p className="text-[10px] font-mono text-white/90 truncate leading-tight">
+                                                <p className="text-xs font-mono text-white/90 truncate leading-tight">
                                                     Online Attachment
                                                 </p>
                                             </div>
@@ -429,8 +429,8 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                     <div className="p-2 rounded-xl bg-white dark:bg-zinc-800 group-hover:bg-sky-500 group-hover:text-white transition-colors border border-slate-200 dark:border-zinc-700 shadow-2xs">
                                         <PlusIcon className="size-5" />
                                     </div>
-                                    <span className="text-xs font-bold mt-1">Add Image</span>
-                                    <span className="text-[10px] text-slate-400 dark:text-zinc-500">
+                                    <span className="text-sm font-bold mt-1">Add Image</span>
+                                    <span className="text-xs text-slate-400 dark:text-zinc-500">
                                         {remainingSlots} slots remaining
                                     </span>
                                 </button>
@@ -451,7 +451,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                                         onClearAll();
                                     }
                                 }}
-                                className="flex items-center gap-1 text-xs text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer font-medium"
+                                className="flex items-center gap-1 text-sm text-rose-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer font-medium"
                             >
                                 <Trash2Icon className="size-3.5" />
                                 <span>Clear All</span>
@@ -464,7 +464,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="sm:hidden flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-semibold text-slate-800 dark:text-zinc-200 transition-colors cursor-pointer"
+                                className="sm:hidden flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-sm font-semibold text-slate-800 dark:text-zinc-200 transition-colors cursor-pointer"
                             >
                                 <PlusIcon className="size-3.5" />
                                 <span>Add</span>
@@ -473,7 +473,7 @@ export const MediaManagerModal: React.FC<MediaManagerModalProps> = ({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
+                            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white font-semibold text-sm transition-all shadow-xs cursor-pointer"
                         >
                             Done
                         </button>

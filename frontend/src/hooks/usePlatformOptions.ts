@@ -150,7 +150,7 @@ export const usePlatformOptions = ({
         const newContent = content.replace(extractedUrl, "").replace(/\n\s*\n\s*\n/g, "\n\n").trim();
         setContent(newContent);
         setFirstComment((prev) => (prev ? `${prev}\n${extractedUrl}` : `🔗 ${extractedUrl}`));
-        toast.success("Link moved to First Comment to avoid LinkedIn reach penalty!");
+        toast.success("Link moved to the first comment.");
     }, []);
 
     const buildPlatformSpecificData = useCallback((hasMedia: boolean) => {
@@ -324,6 +324,45 @@ export const usePlatformOptions = ({
         setYoutubeIsShort(false);
     }, []);
 
+    /** Fills the options with those of a saved post */
+    const loadPlatformOptions = useCallback((post: Post) => {
+        resetPlatformOptions();
+        const { facebook = {}, instagram = {}, youtube = {} } = post.platformSpecificData ?? {};
+
+        setFirstComment(post.firstComment ?? "");
+        setDisableLinkPreview(Boolean(post.disableLinkPreview));
+
+        setFacebookContentType(facebook.contentType ?? "feed");
+        setFacebookTitle(facebook.title ?? "");
+        setFacebookDraft(Boolean(facebook.draft));
+        setFacebookTextPreset(facebook.textFormatPresetId ?? "");
+        setFacebookGeoCountries((facebook.geoRestriction?.countries ?? []).join(", "));
+
+        setInstagramContentType(instagram.contentType ?? "feed");
+        setInstagramShareToFeed(instagram.shareToFeed ?? true);
+        const audio = instagram.audioConfiguration;
+        setInstagramAudioConfig(audio?.audioId ? { audioTitle: "Saved audio", audioVolume: 100, videoVolume: 100, ...audio } : null);
+        setInstagramMuteAudio(Boolean(instagram.muteAudio));
+        setInstagramTrial(Boolean(instagram.trialParams));
+        setInstagramTrialGraduation(instagram.trialParams?.graduationStrategy ?? "SS_PERFORMANCE");
+        setInstagramThumbnail(instagram.instagramThumbnail ?? "");
+        setInstagramThumbOffset(instagram.thumbOffset ?? 0);
+        setInstagramCollaborators((instagram.collaborators ?? []).join(", "));
+        setInstagramLocationId(instagram.locationId ?? "");
+        setInstagramPaidPartnership(Boolean(instagram.isPaidPartnership));
+        setInstagramSponsors((instagram.brandedContentSponsors ?? []).join(", "));
+        setInstagramCommentsEnabled(instagram.commentsEnabled ?? true);
+
+        setYoutubeTitle(youtube.title ?? "");
+        setYoutubeVisibility(youtube.visibility ?? "public");
+        setYoutubeCategoryId(youtube.categoryId ?? "22");
+        setYoutubeMadeForKids(Boolean(youtube.madeForKids));
+        setYoutubeContainsSyntheticMedia(Boolean(youtube.containsSyntheticMedia));
+        setYoutubePlaylistId(youtube.playlistId ?? "");
+        setYoutubeFirstComment(youtube.firstComment ?? "");
+        setYoutubeCustomThumbnail(youtube.thumbnail ?? "");
+    }, [resetPlatformOptions]);
+
     return {
         // Collapsibles
         isLinkedinCollapsed,
@@ -416,5 +455,6 @@ export const usePlatformOptions = ({
         // Utilities
         buildPlatformSpecificData,
         resetPlatformOptions,
+        loadPlatformOptions,
     };
 };

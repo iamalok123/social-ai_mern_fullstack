@@ -8,7 +8,6 @@ interface PlatformCardWrapperProps {
     badge?: React.ReactNode;
     icon?: React.ElementType;
     iconBgClass?: string;
-    borderColorClass?: string;
     isCollapsed: boolean;
     onToggleCollapse: () => void;
     children: React.ReactNode;
@@ -21,7 +20,6 @@ export const PlatformCardWrapper: React.FC<PlatformCardWrapperProps> = ({
     badge,
     icon: Icon,
     iconBgClass = "bg-slate-800 text-white",
-    borderColorClass = "border-slate-200/80 dark:border-zinc-800",
     isCollapsed,
     onToggleCollapse,
     children,
@@ -29,7 +27,7 @@ export const PlatformCardWrapper: React.FC<PlatformCardWrapperProps> = ({
     return (
         <div
             data-platform={platformId}
-            className={`p-4 rounded-2xl bg-slate-50/90 dark:bg-zinc-900/60 border ${borderColorClass} shadow-2xs animate-in fade-in transition-all duration-200 ${
+            className={`p-4 rounded-2xl border-2 border-line ${
                 isCollapsed ? "" : "space-y-3.5"
             }`}
         >
@@ -40,27 +38,27 @@ export const PlatformCardWrapper: React.FC<PlatformCardWrapperProps> = ({
             >
                 <div className="flex items-center gap-2">
                     <span
-                        className={`size-5 rounded-md ${iconBgClass} flex items-center justify-center text-white shadow-2xs shrink-0`}
+                        className={`size-7 rounded-lg ${iconBgClass} flex items-center justify-center text-white shadow-2xs shrink-0`}
                     >
-                        {Icon && <Icon className="size-3 text-white" />}
+                        {Icon && <Icon className="size-4 text-white" />}
                     </span>
-                    <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 uppercase tracking-wider">
+                    <span className="text-base font-semibold">
                         {title}
                     </span>
                 </div>
                 <div className="flex items-center gap-2">
                     {badge}
                     {subtitle && (
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 hidden sm:inline">
+                        <span className="text-[13px] font-medium text-slate-500 dark:text-zinc-400 hidden sm:inline">
                             {subtitle}
                         </span>
                     )}
                     <button
                         type="button"
                         onClick={onToggleCollapse}
-                        className="p-1 rounded-lg hover:bg-slate-200/70 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                        title={isCollapsed ? `Expand ${title}` : `Shrink ${title}`}
-                        aria-label={isCollapsed ? `Expand ${title}` : `Shrink ${title}`}
+                        className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-ink/8 hover:text-ink"
+                        aria-expanded={!isCollapsed}
+                        aria-label={isCollapsed ? `Show ${title} options` : `Hide ${title} options`}
                     >
                         {isCollapsed ? (
                             <ChevronDownIcon className="size-4" />

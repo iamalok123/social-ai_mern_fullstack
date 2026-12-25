@@ -1,10 +1,22 @@
 import type { SelectedAudioConfig } from "../Media/InstagramAudioModal";
 
+export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "partially_published" | "failed";
+
+/** What happened to the post on one network */
+export interface ChannelResult {
+    status?: "pending" | "publishing" | "published" | "failed";
+    platformPostUrl?: string;
+    failedReason?: string;
+}
+
 export interface Post {
     _id: string;
     content: string;
-    scheduledFor: string;
-    status: "scheduled" | "published" | "failed";
+    /** Missing on drafts without a date */
+    scheduledFor?: string;
+    status: PostStatus;
+    tags?: string[];
+    platformDetails?: Record<string, ChannelResult | undefined>;
     platforms: string[];
     mediaUrl?: string;
     mediaUrls?: string[];

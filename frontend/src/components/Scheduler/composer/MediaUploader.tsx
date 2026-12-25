@@ -1,7 +1,5 @@
 import React, { useRef } from "react";
 import {
-    FilmIcon,
-    ImageIcon,
     XIcon,
     LayersIcon,
     PlusIcon,
@@ -11,7 +9,6 @@ import {
 interface MediaUploaderProps {
     allPreviewMediaUrls: string[];
     hasVideo: boolean;
-    activeMediaType: "image" | "video" | null;
     mediaFiles: File[];
     existingMediaUrls: string[];
     maxAllowedImages: number;
@@ -29,7 +26,6 @@ interface MediaUploaderProps {
 export const MediaUploader: React.FC<MediaUploaderProps> = ({
     allPreviewMediaUrls,
     hasVideo,
-    activeMediaType,
     mediaFiles,
     maxAllowedImages,
     mediaUploaderHint,
@@ -48,27 +44,15 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         <div className="flex-1 flex flex-col">
             <div className="flex items-center justify-between mb-1.5">
                 <div className="flex items-center gap-1.5">
-                    <label className="block text-xs font-semibold text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
-                        Media Attachment
-                    </label>
+                    <h3 className="font-semibold">Pictures or video</h3>
                     {allPreviewMediaUrls.length > 0 && (
-                        <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-medium">
+                        <span className="text-[13px] text-slate-400 dark:text-zinc-500 font-medium">
                             {hasVideo
                                 ? "(1 video)"
                                 : `(${allPreviewMediaUrls.length}/${maxAllowedImages} images)`}
                         </span>
                     )}
                 </div>
-                {activeMediaType && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-red-500 dark:text-red-400 uppercase bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md border border-red-200 dark:border-red-900/50">
-                        {activeMediaType === "video" ? (
-                            <FilmIcon className="size-3" />
-                        ) : (
-                            <ImageIcon className="size-3" />
-                        )}
-                        {activeMediaType}
-                    </span>
-                )}
             </div>
 
             {/* Display Pre-attached URLs and Newly Selected Files */}
@@ -125,7 +109,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                         />
 
                                         {/* Number Tag */}
-                                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-xs text-[9px] font-mono text-white">
+                                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-xs text-xs font-mono text-white">
                                             #{i + 1}
                                         </span>
 
@@ -143,7 +127,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                         </button>
 
                                         {/* Bottom filename tag */}
-                                        <span className="absolute bottom-1 left-1 right-1 px-1 py-0.5 rounded bg-black/60 text-[9px] font-mono text-white truncate pointer-events-none">
+                                        <span className="absolute bottom-1 left-1 right-1 px-1 py-0.5 rounded bg-black/60 text-xs font-mono text-white truncate pointer-events-none">
                                             {fileName}
                                         </span>
                                     </div>
@@ -171,7 +155,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                         />
 
                                         {/* Number Tag */}
-                                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-xs text-[9px] font-mono text-white">
+                                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-xs text-xs font-mono text-white">
                                             #{i + 1}
                                         </span>
 
@@ -189,7 +173,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                         </button>
 
                                         {/* Bottom filename tag */}
-                                        <span className="absolute bottom-1 left-1 right-1 px-1 py-0.5 rounded bg-black/60 text-[9px] font-mono text-white truncate pointer-events-none">
+                                        <span className="absolute bottom-1 left-1 right-1 px-1 py-0.5 rounded bg-black/60 text-xs font-mono text-white truncate pointer-events-none">
                                             {fileName}
                                         </span>
                                     </div>
@@ -209,10 +193,10 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                     className="w-full h-full object-cover opacity-35 blur-[0.5px] group-hover:scale-105 transition-transform"
                                 />
                                 <div className="absolute inset-0 bg-slate-950/70 group-hover:bg-slate-950/80 flex flex-col items-center justify-center text-white transition-colors p-1">
-                                    <span className="text-xl sm:text-2xl font-black text-white tracking-wide group-hover:scale-110 transition-transform">
+                                    <span className="text-xl sm:text-2xl font-black text-white group-hover:scale-110 transition-transform">
                                         +{allPreviewMediaUrls.length - 3}
                                     </span>
-                                    <span className="text-[10px] font-semibold text-sky-300 mt-0.5 flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                                    <span className="text-xs font-semibold text-sky-300 mt-0.5 flex items-center gap-1 opacity-90 group-hover:opacity-100">
                                         <LayersIcon className="size-3" />
                                         Manage All
                                     </span>
@@ -223,7 +207,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
                     {/* File info bar and action buttons */}
                     <div className="flex items-center justify-between gap-1.5 px-0.5 pt-1">
-                        <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-medium truncate">
+                        <span className="text-[13px] text-slate-500 dark:text-zinc-400 font-medium truncate">
                             {hasVideo
                                 ? "1 video attached (max 1)"
                                 : `${allPreviewMediaUrls.length} of ${maxAllowedImages} image(s)`}
@@ -234,7 +218,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                 <button
                                     type="button"
                                     onClick={onOpenMediaModal}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-xs font-semibold text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer shadow-2xs"
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-sm font-semibold text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer shadow-2xs"
                                 >
                                     <LayersIcon className="size-3" />
                                     <span>Manage ({allPreviewMediaUrls.length})</span>
@@ -252,7 +236,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-semibold text-sky-600 dark:text-sky-400 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sm font-semibold text-sky-600 dark:text-sky-400 transition-colors cursor-pointer shrink-0 shadow-2xs"
                                 >
                                     <PlusIcon className="size-3" />
                                     <span>Add</span>
@@ -280,10 +264,10 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
                             <UploadCloudIcon className="size-5 text-slate-400 group-hover:text-red-500 transition-colors" />
                         </div>
                         <div className="text-center">
-                            <span className="text-xs font-semibold text-slate-700 dark:text-zinc-200 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors block">
+                            <span className="text-sm font-semibold text-slate-700 dark:text-zinc-200 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors block">
                                 Click or drag & drop (up to {maxAllowedImages} images or 1 video)
                             </span>
-                            <span className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5 block">
+                            <span className="text-[13px] text-slate-400 dark:text-zinc-500 mt-0.5 block">
                                 {mediaUploaderHint}
                             </span>
                         </div>

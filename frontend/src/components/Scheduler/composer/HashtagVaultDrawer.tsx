@@ -218,7 +218,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                             <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
                                 Hashtag Vault & Recommendations
                             </h3>
-                            <p className="text-xs text-slate-500 dark:text-zinc-400">
+                            <p className="text-sm text-slate-500 dark:text-zinc-400">
                                 Single-click hashtag insertion & tailored platform recommendations
                             </p>
                         </div>
@@ -242,13 +242,13 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                             placeholder="Search presets, tags, or categories..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-3 py-2 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-purple-500"
+                            className="w-full pl-9 pr-3 py-2 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-purple-500"
                         />
                     </div>
                     <button
                         type="button"
                         onClick={() => setIsCreatingCustom((prev) => !prev)}
-                        className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
+                        className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
                     >
                         <PlusIcon className="size-3.5" />
                         <span>{isCreatingCustom ? "Cancel" : "New Collection"}</span>
@@ -263,7 +263,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                     >
                         <div className="flex items-center gap-2">
                             <FolderPlusIcon className="size-4 text-purple-600 dark:text-purple-400 shrink-0" />
-                            <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200">
+                            <h4 className="text-sm font-bold text-purple-950 dark:text-purple-200">
                                 Create Saved Collection
                             </h4>
                         </div>
@@ -273,7 +273,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                 placeholder="Collection Name (e.g. Weekly SaaS Tips)"
                                 value={newVaultTitle}
                                 onChange={(e) => setNewVaultTitle(e.target.value)}
-                                className="px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:border-purple-500"
+                                className="px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-purple-500"
                                 required
                             />
                             <input
@@ -281,7 +281,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                 placeholder="Hashtags (space or comma separated, e.g. #SaaS #Growth)"
                                 value={newVaultTagsInput}
                                 onChange={(e) => setNewVaultTagsInput(e.target.value)}
-                                className="px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:border-purple-500"
+                                className="px-3 py-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-purple-500"
                                 required
                             />
                         </div>
@@ -289,13 +289,13 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setIsCreatingCustom(false)}
-                                className="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-200/50 cursor-pointer"
+                                className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-zinc-400 hover:bg-slate-200/50 cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold cursor-pointer shadow-xs"
+                                className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold cursor-pointer shadow-xs"
                             >
                                 Save Vault
                             </button>
@@ -311,14 +311,14 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-1.5">
                                     <SparklesIcon className="size-4 text-purple-600 dark:text-purple-400" />
-                                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                                         Tailored for {selectedPlatforms.length > 0 ? selectedPlatforms.map(p => p.toUpperCase()).join(" / ") : "Social Feeds"}
                                     </h4>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => handleInsertTags(platformRecommendations)}
-                                    className="text-[11px] font-bold text-purple-700 dark:text-purple-300 hover:underline cursor-pointer flex items-center gap-1"
+                                    className="text-[13px] font-bold text-purple-700 dark:text-purple-300 hover:underline cursor-pointer flex items-center gap-1"
                                 >
                                     <span>Insert All</span>
                                     <CheckIcon className="size-3" />
@@ -330,7 +330,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                         key={`rec-${tag}`}
                                         type="button"
                                         onClick={() => handleInsertTags([tag])}
-                                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-800/60 hover:bg-purple-100/60 dark:hover:bg-purple-900/40 text-xs font-mono font-medium text-purple-900 dark:text-purple-200 transition-colors cursor-pointer shadow-2xs"
+                                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-800/60 hover:bg-purple-100/60 dark:hover:bg-purple-900/40 text-sm font-mono font-medium text-purple-900 dark:text-purple-200 transition-colors cursor-pointer shadow-2xs"
                                         title={`Click to insert ${tag}`}
                                     >
                                         {tag}
@@ -343,16 +343,16 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                     {/* Vault Collections List */}
                     <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                            <h4 className="text-sm font-bold  text-slate-400 dark:text-zinc-500">
                                 {searchQuery ? "Search Results" : "Saved Collections & Presets"}
                             </h4>
-                            <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                            <span className="text-[13px] text-slate-400 dark:text-zinc-500">
                                 {filteredVaults.length} collection(s)
                             </span>
                         </div>
 
                         {filteredVaults.length === 0 ? (
-                            <div className="text-center py-10 text-xs text-slate-400 dark:text-zinc-500">
+                            <div className="text-center py-10 text-sm text-slate-400 dark:text-zinc-500">
                                 No hashtag collections matched &quot;{searchQuery}&quot;
                             </div>
                         ) : (
@@ -365,16 +365,16 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                         <div className="flex items-start justify-between gap-2">
                                             <div>
                                                 <div className="flex items-center gap-1.5">
-                                                    <h5 className="text-xs font-bold text-slate-900 dark:text-white">
+                                                    <h5 className="text-sm font-bold text-slate-900 dark:text-white">
                                                         {vault.title}
                                                     </h5>
                                                     {vault.isCustom && (
-                                                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
+                                                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
                                                             Custom
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">
+                                                <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">
                                                     {vault.tags.length} hashtags
                                                 </p>
                                             </div>
@@ -392,7 +392,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleInsertTags(vault.tags)}
-                                                    className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-zinc-800 hover:bg-purple-600 hover:text-white text-slate-700 dark:text-zinc-300 text-[11px] font-semibold transition-colors cursor-pointer"
+                                                    className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-zinc-800 hover:bg-purple-600 hover:text-white text-slate-700 dark:text-zinc-300 text-[13px] font-semibold transition-colors cursor-pointer"
                                                     title="Insert all hashtags in collection"
                                                 >
                                                     Insert All
@@ -407,7 +407,7 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
                                                     key={`${vault.id}-${tag}`}
                                                     type="button"
                                                     onClick={() => handleInsertTags([tag])}
-                                                    className="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-800 hover:bg-purple-100 dark:hover:bg-purple-950 border border-slate-200/80 dark:border-zinc-700 text-[11px] font-mono text-slate-700 dark:text-zinc-300 hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer"
+                                                    className="px-2 py-0.5 rounded-md bg-white dark:bg-zinc-800 hover:bg-purple-100 dark:hover:bg-purple-950 border border-slate-200/80 dark:border-zinc-700 text-[13px] font-mono text-slate-700 dark:text-zinc-300 hover:text-purple-700 dark:hover:text-purple-300 transition-colors cursor-pointer"
                                                     title={`Click to insert ${tag}`}
                                                 >
                                                     {tag}
@@ -423,13 +423,13 @@ export const HashtagVaultDrawer: React.FC<HashtagVaultDrawerProps> = ({
 
                 {/* MODAL FOOTER */}
                 <div className="flex items-center justify-between border-t border-slate-200 dark:border-zinc-800 px-4 sm:px-6 py-3 bg-slate-50/80 dark:bg-zinc-900/60 shrink-0">
-                    <span className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    <span className="text-[13px] text-slate-400 dark:text-zinc-500">
                         Tip: Click any single tag to insert it, or click &quot;Insert All&quot;.
                     </span>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white font-semibold text-xs transition-all shadow-xs cursor-pointer"
+                        className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white font-semibold text-sm transition-all shadow-xs cursor-pointer"
                     >
                         Done
                     </button>

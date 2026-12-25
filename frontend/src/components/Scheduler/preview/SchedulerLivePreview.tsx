@@ -1,3 +1,4 @@
+import { networkName } from "../../ui/NetworkIcon";
 import React from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { PLATFORMS } from "../../../assets/assets";
@@ -89,21 +90,14 @@ export const SchedulerLivePreview: React.FC<SchedulerLivePreviewProps> = ({
 
     const currentPlatformId =
         selectedPlatforms[activePreviewIndex] || selectedPlatforms[0] || "twitter";
-    const currentPlatformMeta =
-        PLATFORMS.find((p) => p.id === currentPlatformId) || PLATFORMS[0];
 
     return (
         <div className="w-full lg:w-auto flex flex-col items-center shrink-0 lg:sticky lg:top-6 transition-all duration-300 animate-in fade-in slide-in-from-right-4">
             <div className="w-full max-w-md flex items-center justify-between mb-1.5 px-1">
                 {/* Left Title + Current Platform Badge */}
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                        Live Preview
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-sky-500 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900/60 px-2 py-0.5 rounded-full">
-                        <span className="size-1.5 rounded-full bg-sky-500 animate-pulse" />
-                        {currentPlatformMeta.name}
-                    </span>
+                    <h3 className="font-semibold">Preview</h3>
+                    <span className="text-[15px] text-muted">{networkName(currentPlatformId)}</span>
                 </div>
 
                 {/* Right Controls: < > Buttons for navigating multiple selected previews */}
@@ -117,7 +111,7 @@ export const SchedulerLivePreview: React.FC<SchedulerLivePreviewProps> = ({
                         >
                             <ChevronLeftIcon className="size-3.5" />
                         </button>
-                        <span className="text-[10px] font-semibold text-slate-600 dark:text-zinc-400 px-1">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400 px-1">
                             {activePreviewIndex + 1} / {selectedPlatforms.length}
                         </span>
                         <button
@@ -144,14 +138,14 @@ export const SchedulerLivePreview: React.FC<SchedulerLivePreviewProps> = ({
                                 key={pId}
                                 type="button"
                                 onClick={() => onSelectPreviewIndex(idx)}
-                                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
+                                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[13px] font-semibold transition-all cursor-pointer border ${
                                     isActive
                                         ? "bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-zinc-900 dark:border-white shadow-xs"
                                         : "bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700"
                                 }`}
                             >
                                 {Icon && <Icon className="size-3" />}
-                                <span>{pMeta?.name || pId}</span>
+                                <span>{networkName(pId)}</span>
                             </button>
                         );
                     })}

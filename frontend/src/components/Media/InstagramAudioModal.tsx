@@ -145,7 +145,7 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                                 Instagram Reel Audio Catalog
                             </h3>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                        <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
                             Search Meta's licensed music library and attach official audio to your Reel.
                         </p>
                     </div>
@@ -166,13 +166,13 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search song title, artist, or genre..."
-                            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-xs border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-all"
+                            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-all"
                         />
                     </div>
                     <button
                         type="submit"
                         disabled={loading}
-                        className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-linear-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-linear-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-xs transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                     >
                         {loading ? <Loader2Icon className="size-3.5 animate-spin" /> : "Search"}
                     </button>
@@ -183,15 +183,15 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                     {loading ? (
                         <div className="flex flex-col items-center justify-center py-12 text-slate-400">
                             <Loader2Icon className="size-6 animate-spin text-pink-500" />
-                            <span className="text-xs mt-2">Searching Instagram audio catalog...</span>
+                            <span className="text-sm mt-2">Searching Instagram audio catalog...</span>
                         </div>
                     ) : tracks.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-12 text-center text-slate-400">
                             <MusicIcon className="size-8 stroke-1 text-slate-300 dark:text-zinc-600" />
-                            <span className="text-xs font-medium text-slate-600 dark:text-zinc-400 mt-2">
+                            <span className="text-sm font-medium text-slate-600 dark:text-zinc-400 mt-2">
                                 No audio tracks found
                             </span>
-                            <span className="text-[11px] text-slate-400 dark:text-zinc-500 mt-0.5">
+                            <span className="text-[13px] text-slate-400 dark:text-zinc-500 mt-0.5">
                                 Try searching for an artist name, song title, or popular trend.
                             </span>
                         </div>
@@ -230,10 +230,10 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
 
                                         {/* Info */}
                                         <div className="flex flex-col min-w-0">
-                                            <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                            <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
                                                 {track.title || track.audio_name || "Audio Track"}
                                             </span>
-                                            <span className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
+                                            <span className="text-[13px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">
                                                 {track.artist_name || track.artist || "Unknown Artist"}
                                             </span>
                                         </div>
@@ -241,7 +241,7 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
 
                                     <div className="flex items-center gap-2 shrink-0">
                                         {isSelected && (
-                                            <span className="flex items-center gap-1 text-[11px] font-semibold text-pink-600 dark:text-pink-400 bg-pink-100/60 dark:bg-pink-900/40 px-2 py-0.5 rounded-full">
+                                            <span className="flex items-center gap-1 text-[13px] font-semibold text-pink-600 dark:text-pink-400 bg-pink-100/60 dark:bg-pink-900/40 px-2 py-0.5 rounded-full">
                                                 <CheckIcon className="size-3" />
                                                 Selected
                                             </span>
@@ -257,14 +257,14 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                 {selectedTrack && (
                     <div className="mt-4 p-3.5 rounded-xl border border-pink-200/80 dark:border-pink-900/40 bg-pink-50/20 dark:bg-pink-950/10 space-y-3 shrink-0">
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <span className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                                 <SparklesIcon className="size-3.5 text-pink-500" />
                                 Selected Track: {selectedTrack.title || "Audio Track"}
                             </span>
                             <button
                                 type="button"
                                 onClick={handleRemoveAudio}
-                                className="text-[11px] text-red-500 hover:text-red-700 font-medium cursor-pointer"
+                                className="text-[13px] text-red-500 hover:text-red-700 font-medium cursor-pointer"
                             >
                                 Remove Track
                             </button>
@@ -273,7 +273,7 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                         {/* Sliders Grid */}
                         <div className="grid grid-cols-2 gap-4 pt-1">
                             <div>
-                                <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-zinc-300 mb-1">
+                                <div className="flex items-center justify-between text-[13px] text-slate-600 dark:text-zinc-300 mb-1">
                                     <span className="flex items-center gap-1">
                                         <MusicIcon className="size-3 text-pink-500" />
                                         Music Volume
@@ -291,7 +291,7 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                             </div>
 
                             <div>
-                                <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-zinc-300 mb-1">
+                                <div className="flex items-center justify-between text-[13px] text-slate-600 dark:text-zinc-300 mb-1">
                                     <span className="flex items-center gap-1">
                                         <Volume2Icon className="size-3 text-blue-500" />
                                         Video Original Volume
@@ -316,14 +316,14 @@ export const InstagramAudioModal: React.FC<InstagramAudioModalProps> = ({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all cursor-pointer"
                     >
                         Cancel
                     </button>
                     <button
                         type="button"
                         onClick={handleConfirm}
-                        className="px-5 py-2 rounded-xl text-xs font-semibold bg-linear-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-sm shadow-pink-500/20 transition-all cursor-pointer flex items-center gap-1.5"
+                        className="px-5 py-2 rounded-xl text-sm font-semibold bg-linear-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white shadow-sm shadow-pink-500/20 transition-all cursor-pointer flex items-center gap-1.5"
                     >
                         <CheckIcon className="size-3.5" />
                         <span>{selectedTrack ? "Attach Audio to Reel" : "Close"}</span>

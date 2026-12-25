@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
+import { sortBySize } from "../utils/mediaLimits";
 
 export interface UseSchedulerMediaReturn {
     existingMediaUrls: string[];
@@ -109,12 +110,16 @@ export const useSchedulerMedia = (): UseSchedulerMediaReturn => {
 
     const handleAddFiles = useCallback((newFiles: FileList | File[], maxAllowedImages: number, isTwitterSelected: boolean) => {
         const fileArray = Array.from(newFiles);
-        const validFiles = fileArray.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
+        const mediaOnly = fileArray.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
 
-        if (validFiles.length === 0) {
+        if (mediaOnly.length === 0) {
             toast.error("Please select valid image or video files.");
             return;
         }
+
+        const { accepted: validFiles, problem } = sortBySize(mediaOnly);
+        if (problem) toast.error(problem);
+        if (validFiles.length === 0) return;
 
         const isAddingVideo = validFiles.some((f) => f.type.startsWith("video/"));
         if (isAddingVideo) {

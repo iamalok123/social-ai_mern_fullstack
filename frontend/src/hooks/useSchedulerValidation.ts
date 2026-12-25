@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { calculateTwitterLength, getMediaUploaderHint } from "../utils/schedulerUtils.ts";
+import { textFor } from "../utils/networkRules.ts";
 
 const PLATFORM_NAMES: Record<string, string> = {
     twitter: "Twitter / X",
@@ -25,6 +26,8 @@ export interface SchedulerValidationParams {
     instagramContentType: "feed" | "reel" | "story";
     youtubeTitle: string;
     youtubeFirstComment: string;
+    /** Text written for one network only */
+    versions?: Record<string, string>;
 }
 
 export interface UseSchedulerValidationProps {
@@ -50,6 +53,7 @@ export function validateScheduleRules(params: SchedulerValidationParams): { isVa
         instagramContentType,
         youtubeTitle,
         youtubeFirstComment,
+        versions,
     } = params;
 
     if (selectedPlatforms.length === 0) {
@@ -69,7 +73,7 @@ export function validateScheduleRules(params: SchedulerValidationParams): { isVa
         const platformName = PLATFORM_NAMES[disconnectedSelected] || disconnectedSelected;
         return {
             isValid: false,
-            error: `Your ${platformName} account has an expired session. Please visit Channels & Accounts to reconnect it before scheduling.`,
+            error: `Your ${platformName} account has an expired session. Reconnect it on the Channels page before scheduling.`,
         };
     }
 
@@ -81,7 +85,7 @@ export function validateScheduleRules(params: SchedulerValidationParams): { isVa
 
     // Twitter character & URL length validation
     if (isTwitter) {
-        const twitterLength = calculateTwitterLength(content);
+        const twitterLength = calculateTwitterLength(textFor("twitter", content, versions));
         if (twitterLength > 280) {
             return {
                 isValid: false,
@@ -91,10 +95,11 @@ export function validateScheduleRules(params: SchedulerValidationParams): { isVa
     }
 
     // LinkedIn character limit validation (3,000 characters)
-    if (isLinkedIn && content.length > 3000) {
+    const linkedInLength = textFor("linkedin", content, versions).length;
+    if (isLinkedIn && linkedInLength > 3000) {
         return {
             isValid: false,
-            error: `Post exceeds LinkedIn's 3,000 character limit (Current: ${content.length}/3,000). Please shorten your content.`,
+            error: `Post exceeds LinkedIn's 3,000 character limit (Current: ${linkedInLength}/3,000). Please shorten your content.`,
         };
     }
 
