@@ -7,7 +7,10 @@ import { Post } from "../models/Post.js";
 import { SocialPlatformRegistry } from "../services/social/core/SocialPlatformRegistry.js";
 import { MediaItem } from "../services/social/core/types.js";
 import zernio from "../config/zernio.js";
-import { getAnalyticsSummary } from "../services/analyticsSummaryService.js";
+import { getAnalyticsSummary, parseRangeDays } from "../services/analyticsSummaryService.js";
+import { getBestTimes } from "../services/bestTimesService.js";
+import { evaluateScheduledPosts } from "../services/schedulerService.js";
+import { resetPublishState } from "../services/social/publishing/zernioPostState.js";
 
 /**
  * Helper to extract Cloudinary public_id from a secure_url
@@ -53,113 +56,223 @@ export const getPosts = async (req: AuthRequest, res: Response): Promise<void> =
     }
 };
 
-// Schedule post
+/** Uploads the request's files and returns the fields that creating and editing a post have in common. */
+const buildPostFields = async (req: AuthRequest) => {
+    const {
+        content,
+        scheduledFor,
+        parsedPlatforms,
+        parsedMediaUrls,
+        parsedPlatformSpecificData,
+        parsedDisableLinkPreview,
+        parsedFirstComment,
+        parsedTags
+    } = req.body;
+
+    const platforms: string[] = parsedPlatforms || (typeof req.body.platforms === "string" ? JSON.parse(req.body.platforms) : req.body.platforms);
+    const uploadedMediaItems: MediaItem[] = [];
+
+    // 1. Upload files to Cloudinary via upload_stream
+    const files: Express.Multer.File[] = Array.isArray(req.files)
+        ? (req.files as Express.Multer.File[])
+        : (req.file ? [req.file] : []);
+
+    if (files.length > 0) {
+        const uploadPromises = files.map((file) => {
+            const isVideoFile = file.mimetype.startsWith("video/");
+            return new Promise<MediaItem>((resolve, reject) => {
+                const stream = cloudinary.uploader.upload_stream(
+                    {
+                        resource_type: isVideoFile ? "video" : "auto",
+                        folder: "social-ai"
+                    },
+                    (error, result) => {
+                        if (error || !result) reject(error || new Error("Cloudinary upload failed"));
+                        else {
+                            resolve({
+                                url: result.secure_url,
+                                type: (result.resource_type === "video" || isVideoFile) ? "video" : "image"
+                            });
+                        }
+                    }
+                );
+                stream.end(file.buffer);
+            });
+        });
+
+        const uploadResults = await Promise.all(uploadPromises);
+        uploadedMediaItems.push(...uploadResults);
+    }
+
+    // 2. Incorporate existing media URLs
+    const existingUrls: string[] = parsedMediaUrls || [];
+    for (const url of existingUrls) {
+        if (typeof url === "string" && url.trim() && !uploadedMediaItems.some((item) => item.url === url)) {
+            const isVideo = /\.(mp4|webm|mov|mkv|ogg)$/i.test(url) || url.includes("/video/upload/") || url.includes("/video/");
+            uploadedMediaItems.push({
+                url: url.trim(),
+                type: isVideo ? "video" : "image"
+            });
+        }
+    }
+
+    const mediaUrls = uploadedMediaItems.map((i) => i.url);
+    const primaryMedia = uploadedMediaItems[0];
+
+    // 3. Construct structured platformDetails via registered platform services
+    const platformDetails: Record<string, any> = {};
+    for (const platformId of platforms) {
+        const platformService = SocialPlatformRegistry.get(platformId);
+        if (platformService) {
+            platformDetails[platformService.platformId] = platformService.extractPlatformDetails({
+                content,
+                mediaItems: uploadedMediaItems,
+                platformSpecificData: parsedPlatformSpecificData,
+                firstComment: parsedFirstComment,
+                disableLinkPreview: parsedDisableLinkPreview
+            });
+        } else {
+            platformDetails[platformId] = {
+                status: "pending",
+                ...(parsedPlatformSpecificData?.[platformId] || {})
+            };
+        }
+    }
+
+    return {
+        content,
+        platforms: platforms as any,
+        mediaUrl: primaryMedia?.url,
+        mediaType: primaryMedia?.type,
+        mediaUrls,
+        mediaItems: uploadedMediaItems,
+        scheduledFor: scheduledFor || undefined,
+        status: (req.body.status === "draft" ? "draft" : "scheduled") as "draft" | "scheduled",
+        firstComment: parsedFirstComment,
+        disableLinkPreview: parsedDisableLinkPreview,
+        platformSpecificData: parsedPlatformSpecificData,
+        platformDetails,
+        tags: parsedTags
+    };
+};
+
+/** "Post now" should not wait for the next full minute. */
+const publishIfDue = (post: { status?: string | null; scheduledFor?: Date | null }): void => {
+    if (post.status === "scheduled" && post.scheduledFor && post.scheduledFor.getTime() <= Date.now()) {
+        void evaluateScheduledPosts();
+    }
+};
+
+// Schedule post, or save it as a draft
 // POST /api/posts
 export const schedulePost = async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-        const {
-            content,
-            scheduledFor,
-            status,
-            parsedPlatforms,
-            parsedMediaUrls,
-            parsedPlatformSpecificData,
-            parsedDisableLinkPreview,
-            parsedFirstComment
-        } = req.body;
-
-        const platforms: string[] = parsedPlatforms || (typeof req.body.platforms === "string" ? JSON.parse(req.body.platforms) : req.body.platforms);
-        const uploadedMediaItems: MediaItem[] = [];
-
-        // 1. Upload files to Cloudinary via upload_stream
-        const files: Express.Multer.File[] = Array.isArray(req.files)
-            ? (req.files as Express.Multer.File[])
-            : (req.file ? [req.file] : []);
-
-        if (files.length > 0) {
-            const uploadPromises = files.map((file) => {
-                const isVideoFile = file.mimetype.startsWith("video/");
-                return new Promise<MediaItem>((resolve, reject) => {
-                    const stream = cloudinary.uploader.upload_stream(
-                        {
-                            resource_type: isVideoFile ? "video" : "auto",
-                            folder: "social-ai"
-                        },
-                        (error, result) => {
-                            if (error || !result) reject(error || new Error("Cloudinary upload failed"));
-                            else {
-                                resolve({
-                                    url: result.secure_url,
-                                    type: (result.resource_type === "video" || isVideoFile) ? "video" : "image"
-                                });
-                            }
-                        }
-                    );
-                    stream.end(file.buffer);
-                });
-            });
-
-            const uploadResults = await Promise.all(uploadPromises);
-            uploadedMediaItems.push(...uploadResults);
-        }
-
-        // 2. Incorporate existing media URLs
-        const existingUrls: string[] = parsedMediaUrls || [];
-        for (const url of existingUrls) {
-            if (typeof url === "string" && url.trim() && !uploadedMediaItems.some((item) => item.url === url)) {
-                const isVideo = /\.(mp4|webm|mov|mkv|ogg)$/i.test(url) || url.includes("/video/upload/") || url.includes("/video/");
-                uploadedMediaItems.push({
-                    url: url.trim(),
-                    type: isVideo ? "video" : "image"
-                });
-            }
-        }
-
-        const mediaUrls = uploadedMediaItems.map((i) => i.url);
-        const primaryMedia = uploadedMediaItems[0];
-
-        // 3. Construct structured platformDetails via registered platform services
-        const platformDetails: Record<string, any> = {};
-        for (const platformId of platforms) {
-            const platformService = SocialPlatformRegistry.get(platformId);
-            if (platformService) {
-                platformDetails[platformService.platformId] = platformService.extractPlatformDetails({
-                    content,
-                    mediaItems: uploadedMediaItems,
-                    platformSpecificData: parsedPlatformSpecificData,
-                    firstComment: parsedFirstComment,
-                    disableLinkPreview: parsedDisableLinkPreview
-                });
-            } else {
-                platformDetails[platformId] = {
-                    status: "pending",
-                    ...(parsedPlatformSpecificData?.[platformId] || {})
-                };
-            }
-        }
-
-        // 4. Create Post in MongoDB
-        const post = await Post.create({
-            user: req.user._id,
-            content,
-            platforms: platforms as any,
-            mediaUrl: primaryMedia?.url,
-            mediaType: primaryMedia?.type,
-            mediaUrls,
-            mediaItems: uploadedMediaItems,
-            scheduledFor,
-            status: status || "scheduled",
-            firstComment: parsedFirstComment,
-            disableLinkPreview: parsedDisableLinkPreview,
-            platformSpecificData: parsedPlatformSpecificData,
-            platformDetails
-        });
-
+        const post = await Post.create({ user: req.user._id, ...(await buildPostFields(req)) });
         res.status(201).json(post);
+        publishIfDue(post);
     } catch (error: any) {
         console.error("Schedule Post Error:", error);
         res.status(500).json({ message: error?.message || "Server error" });
     }
+};
+
+const EDITABLE = ["draft", "scheduled", "failed"];
+
+// Edit a draft, a scheduled post or a failed post
+// PUT /api/posts/:id
+export const updatePost = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const owned = { _id: req.params.id as string, user: req.user._id };
+        const current = await Post.findOne(owned);
+        if (!current) {
+            res.status(404).json({ message: "Post not found." });
+            return;
+        }
+        const locked = "This post is already being published, so it can't be edited any more.";
+        if (!EDITABLE.includes(current.status)) {
+            res.status(409).json({ message: locked });
+            return;
+        }
+
+        const fields = await buildPostFields(req);
+        const set: Record<string, any> = { retryCount: 0 };
+        const unset: Record<string, 1> = { zernioPostId: 1, publishKey: 1, publishStartedAt: 1, failedReason: 1 };
+        for (const [name, value] of Object.entries(fields)) {
+            if (value === undefined) unset[name] = 1;
+            else set[name] = value;
+        }
+
+        // The status is part of the filter: if the scheduler took the post meanwhile, nothing changes.
+        const post = await Post.findOneAndUpdate(
+            { ...owned, status: { $in: EDITABLE as any } },
+            { $set: set, $unset: unset },
+            { returnDocument: "after" as const }
+        );
+        if (!post) {
+            res.status(409).json({ message: locked });
+            return;
+        }
+        res.json(post);
+        publishIfDue(post);
+    } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
+        console.error("Update Post Error:", error);
+        res.status(500).json({ message: error?.message || "Failed to save the post" });
+    }
+};
+
+// Try a failed post again. When only some networks failed, only those are repeated.
+// POST /api/posts/:id/retry
+export const retryPost = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const post: any = await Post.findOne({ _id: req.params.id as string, user: req.user._id });
+        if (!post) {
+            res.status(404).json({ message: "Post not found." });
+            return;
+        }
+
+        if (post.status === "failed") {
+            resetPublishState(post);
+            post.status = "scheduled";
+            post.scheduledFor = new Date();
+            await post.save();
+            res.json(post);
+            publishIfDue(post);
+            return;
+        }
+
+        if (post.status === "partially_published" && post.zernioPostId) {
+            await zernio.posts.retryPost({ path: { postId: post.zernioPostId } });
+            for (const platform of post.platforms) {
+                const details = post.platformDetails?.[platform];
+                // Channels that were never sent are not part of the Zernio post and stay failed
+                if (details?.status === "failed" && details.publishedPostId) details.status = "publishing";
+            }
+            post.status = "publishing";
+            post.publishStartedAt = new Date();
+            await post.save();
+            res.json(post);
+            return;
+        }
+
+        res.status(400).json({ message: "Only posts that failed can be tried again." });
+    } catch (error: any) {
+        if (error?.name === "CastError") {
+            res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
+        console.error("Retry Post Error:", error);
+        res.status(502).json({ message: error?.message || "The post could not be sent again." });
+    }
+};
+
+// Best times to post, from the user's own results
+// GET /api/posts/best-times
+export const getPostingTimes = async (req: AuthRequest, res: Response): Promise<void> => {
+    res.json(await getBestTimes(req.user));
 };
 
 // Delete upcoming scheduled post
@@ -184,6 +297,11 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
             } else {
                 res.json({ message: "Post not found" });
             }
+            return;
+        }
+
+        if (post.status === "publishing" || post.status === "partially_published") {
+            res.status(409).json({ message: "This post is already on its way to your channels, so it can't be deleted here." });
             return;
         }
 
@@ -246,7 +364,8 @@ export const deletePost = async (req: AuthRequest, res: Response): Promise<void>
 // Get the dashboard analytics summary (real Zernio data only)
 // GET /api/posts/analytics/summary
 export const getDashboardAnalytics = async (req: AuthRequest, res: Response): Promise<void> => {
-    res.json(await getAnalyticsSummary(req.user));
+    const platform = SocialPlatformRegistry.has(req.query?.platform as string) ? (req.query.platform as string) : undefined;
+    res.json(await getAnalyticsSummary(req.user, Date.now(), { days: parseRangeDays(req.query?.days), platform }));
 };
 
 // Get post analytics
@@ -352,14 +471,26 @@ export const reschedulePost = async (req: AuthRequest, res: Response): Promise<v
             return;
         }
 
+        if (post.status === "publishing" || post.status === "partially_published") {
+            res.status(409).json({ message: "This post is already being published." });
+            return;
+        }
+
+        if (post.status === "failed") resetPublishState(post);
+        // Applies only while the status is unchanged, so a post the scheduler just took is not sent twice
+        (post as any).$where = { status: post.status };
         post.scheduledFor = new Date(scheduledFor);
-        post.status = "scheduled";
+        if (post.status !== "draft") post.status = "scheduled";
         await post.save();
 
         res.status(200).json({ message: "Post rescheduled successfully", post });
     } catch (error: any) {
         if (error?.name === "CastError") {
             res.status(400).json({ message: "Invalid post ID format." });
+            return;
+        }
+        if (error?.name === "DocumentNotFoundError") {
+            res.status(409).json({ message: "This post is already being published." });
             return;
         }
         console.error("Reschedule Post Error:", error);

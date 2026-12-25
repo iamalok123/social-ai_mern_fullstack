@@ -24,10 +24,11 @@ const twitterDetailsSchema = new mongoose.Schema(
         ],
         status: {
             type: String,
-            enum: ["pending", "published", "failed"],
+            enum: ["pending", "publishing", "published", "failed"],
             default: "pending"
         },
         publishedPostId: { type: String },
+        platformPostUrl: { type: String },
         failedReason: { type: String },
         publishedAt: { type: Date }
     },
@@ -47,10 +48,11 @@ const linkedinDetailsSchema = new mongoose.Schema(
         reshareUrl: { type: String },
         status: {
             type: String,
-            enum: ["pending", "published", "failed"],
+            enum: ["pending", "publishing", "published", "failed"],
             default: "pending"
         },
         publishedPostId: { type: String },
+        platformPostUrl: { type: String },
         failedReason: { type: String },
         publishedAt: { type: Date }
     },
@@ -106,6 +108,7 @@ const instagramDetailsSchema = new mongoose.Schema(
             default: "pending"
         },
         publishedPostId: { type: String },
+        platformPostUrl: { type: String },
         failedReason: { type: String },
         publishedAt: { type: Date }
     },
@@ -141,10 +144,11 @@ const facebookDetailsSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ["pending", "published", "failed"],
+            enum: ["pending", "publishing", "published", "failed"],
             default: "pending"
         },
         publishedPostId: { type: String },
+        platformPostUrl: { type: String },
         failedReason: { type: String },
         publishedAt: { type: Date }
     },
@@ -172,7 +176,7 @@ const youtubeDetailsSchema = new mongoose.Schema(
         thumbnail: { type: String },
         status: {
             type: String,
-            enum: ["pending", "published", "failed"],
+            enum: ["pending", "publishing", "published", "failed"],
             default: "pending"
         },
         publishedPostId: { type: String },
@@ -193,9 +197,10 @@ const postSchema = new mongoose.Schema(
             ref: "User",
             required: true
         },
+        // Empty for stories and unfinished drafts; the request validation decides when text is needed.
         content: {
             type: String,
-            required: true
+            default: ""
         },
         mediaUrl: {
             type: String
@@ -233,10 +238,14 @@ const postSchema = new mongoose.Schema(
                 ]
             }
         ],
+        // A draft may not have a date yet
         scheduledFor: {
             type: Date,
-            required: true
+            required: function (this: any): boolean {
+                return this.status !== "draft";
+            }
         },
+        tags: [{ type: String }],
         status: {
             type: String,
             enum: ["draft", "scheduled", "publishing", "published", "failed", "partially_published"],
@@ -253,6 +262,11 @@ const postSchema = new mongoose.Schema(
             type: Number,
             default: 3
         },
+        // Set once Zernio accepted the post. From then on it is only checked, never sent again.
+        zernioPostId: { type: String },
+        // Request id reused by every attempt to send this post, so a retry cannot post twice
+        publishKey: { type: String },
+        publishStartedAt: { type: Date },
         firstComment: {
             type: String,
             trim: true

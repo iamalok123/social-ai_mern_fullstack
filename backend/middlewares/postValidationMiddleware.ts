@@ -19,8 +19,11 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
             }
         }
 
+        // A draft may be unfinished, so only its form is checked, not whether it is ready to publish
+        const isDraft = req.body.status === "draft";
+
         // 2. Parse platforms
-        if (!platforms) {
+        if (!platforms && !isDraft) {
             res.status(400).json({ message: "At least one platform must be selected." });
             return;
         }
@@ -37,7 +40,7 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
             parsedPlatforms = platforms;
         }
 
-        if (parsedPlatforms.length === 0) {
+        if (parsedPlatforms.length === 0 && !isDraft) {
             res.status(400).json({ message: "At least one platform must be selected." });
             return;
         }
@@ -60,7 +63,7 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
 
         const normalizedContent = typeof content === "string" ? content.trim() : "";
 
-        if (!isInstagramStoryOnly && !normalizedContent) {
+        if (!isDraft && !isInstagramStoryOnly && !normalizedContent) {
             res.status(400).json({ message: "Post content is required." });
             return;
         }
@@ -68,19 +71,18 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
         // If story only and content is omitted, default to empty string
         req.body.content = normalizedContent;
 
-        if (!scheduledFor) {
+        if (!scheduledFor && !isDraft) {
             res.status(400).json({ message: "Scheduled date and time are required." });
             return;
         }
 
         const scheduledDate = new Date(scheduledFor);
-        if (isNaN(scheduledDate.getTime())) {
+        if (scheduledFor && isNaN(scheduledDate.getTime())) {
             res.status(400).json({ message: "Invalid scheduled date format." });
             return;
         }
 
         // Guard against scheduling posts in the past (15-minute grace period for immediate publish & clock drift)
-        const isDraft = req.body.status === "draft";
         const now = Date.now();
         if (!isDraft && scheduledDate.getTime() < now - 15 * 60 * 1000) {
             res.status(400).json({ message: "Scheduled date cannot be in the past." });
@@ -107,6 +109,12 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
 
         const parsedDisableLinkPreview = disableLinkPreview === true || disableLinkPreview === "true";
         const parsedFirstComment = typeof firstComment === "string" && firstComment.trim() ? firstComment.trim() : undefined;
+
+        const parsedTags = (Array.isArray(req.body.tags) ? req.body.tags : [])
+            .filter((tag: unknown): tag is string => typeof tag === "string")
+            .map((tag: string) => tag.trim().slice(0, 30))
+            .filter(Boolean)
+            .slice(0, 5);
 
         // 5. Construct preliminary mediaItems list for validation before uploading to Cloudinary
         const files: Express.Multer.File[] = Array.isArray(req.files)
@@ -151,10 +159,15 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
             }
         }
 
+        if (isDraft && !normalizedContent && preliminaryMediaItems.length === 0) {
+            res.status(400).json({ message: "Add some text or media before you save a draft." });
+            return;
+        }
+
         // 6. Run per-platform validation across all targeted platforms
         for (const platformId of parsedPlatforms) {
             const platformService = SocialPlatformRegistry.get(platformId);
-            if (platformService) {
+            if (platformService && !isDraft) {
                 const validation = platformService.validatePost({
                     content: normalizedContent,
                     mediaItems: preliminaryMediaItems,
@@ -176,6 +189,7 @@ export const postValidationMiddleware = (req: AuthRequest, res: Response, next: 
         req.body.parsedPlatformSpecificData = parsedPlatformSpecificData;
         req.body.parsedDisableLinkPreview = parsedDisableLinkPreview;
         req.body.parsedFirstComment = parsedFirstComment;
+        req.body.parsedTags = Array.from(new Set(parsedTags));
 
         next();
     } catch (error: any) {

@@ -4,6 +4,8 @@ import { ActivityLog } from "../../../models/ActivityLog.js";
 import zernio from "../../../config/zernio.js";
 import { SocialPlatformRegistry } from "../core/SocialPlatformRegistry.js";
 import { MediaItem, ZernioPlatformPayload } from "../core/types.js";
+import { randomUUID } from "node:crypto";
+import { applyZernioPost, disconnectExpiredAccounts, markPlatformFailed, reportsOf, withTimeout } from "./zernioPostState.js";
 
 export interface PublishResult {
     success: boolean;
@@ -13,12 +15,93 @@ export interface PublishResult {
     retried?: boolean;
     retryCount?: number;
     nextRetryAt?: Date;
+    /** Accepted by Zernio, but at least one network has not finished yet. */
+    pending?: boolean;
+}
+
+/** After this long without a final answer we stop waiting and say so. */
+const CONFIRMATION_LIMIT_MS = 24 * 60 * 60 * 1000;
+
+const fetchZernioPost = async (zernioPostId: string): Promise<any> => {
+    const response = await withTimeout(zernio.posts.getPost({ path: { postId: zernioPostId } }) as Promise<any>);
+    return response?.data?.post ?? response?.data ?? null;
+};
+
+/**
+ * Zernio refuses a repeated post and names the one it already has. If that one carries our post id,
+ * an earlier attempt went through and we continue with it instead of failing or posting twice.
+ */
+const findOwnEarlierAttempt = async (err: any, post: any): Promise<any> => {
+    const existingId = err?.details?.existingPostId ?? err?.response?.data?.details?.existingPostId;
+    if (!existingId) return null;
+    const existing = await fetchZernioPost(existingId);
+    return existing?.metadata?.socialAiPostId === post._id.toString() ? existing : null;
+};
+
+/** Saves what Zernio reported and writes one activity entry once every network has answered. */
+const recordOutcome = async (post: any, zernioPost: any): Promise<PublishResult> => {
+    const status = applyZernioPost(post, zernioPost);
+    await post.save();
+    await disconnectExpiredAccounts(post, zernioPost);
+
+    const postId = post._id.toString();
+    if (status === "publishing") return { success: true, postId, pending: true };
+
+    const published = post.platforms.filter((platform: string) => post.platformDetails[platform]?.status === "published");
+    const failed = post.platforms.filter((platform: string) => post.platformDetails[platform]?.status === "failed");
+    const description = published.length > 0
+        ? `Published post to ${published.join(", ")}${failed.length > 0 ? `. Failed on ${failed.join(", ")}` : ""}`
+        : `Failed to publish post: ${post.failedReason}`;
+    try {
+        await ActivityLog.create({
+            user: post.user,
+            actionType: published.length > 0 ? "POST_PUBLISHED" : "POST_FAILED",
+            description,
+            relatedPost: post._id,
+        });
+    } catch (logErr) {
+        console.warn("⚠️ [PUBLISHER] Failed to write ActivityLog:", logErr);
+    }
+
+    return published.length > 0
+        ? { success: true, postId, publishedPlatforms: published }
+        : { success: false, postId, error: post.failedReason };
+};
+
+/** Asks Zernio how a post that was still being processed ended. */
+export async function reconcilePost(post: any): Promise<PublishResult> {
+    const postId = post._id.toString();
+    try {
+        const zernioPost = await fetchZernioPost(post.zernioPostId);
+        if (!zernioPost) throw new Error("Zernio returned no post");
+        const result = await recordOutcome(post, zernioPost);
+        if (!result.pending) return result;
+    } catch (err: any) {
+        console.warn(`⚠️ [PUBLISHER] Could not check post ${postId}:`, err?.message || err);
+    }
+
+    const startedAt = new Date(post.publishStartedAt ?? post.updatedAt ?? Date.now()).getTime();
+    if (Date.now() - startedAt < CONFIRMATION_LIMIT_MS) return { success: true, postId, pending: true };
+
+    const reason = "The network never confirmed this post. Check your profile before you post it again.";
+    for (const platform of post.platforms) {
+        if (post.platformDetails?.[platform]?.status !== "published") markPlatformFailed(post, platform, reason);
+    }
+    post.status = post.platforms.some((platform: string) => post.platformDetails?.[platform]?.status === "published")
+        ? "partially_published"
+        : "failed";
+    post.failedReason = reason;
+    await post.save();
+    return { success: false, postId, error: reason };
 }
 
 /**
  * Publishes a post across all its configured platforms via Zernio using functional adapters
  */
 export async function publishPost(post: any): Promise<PublishResult> {
+    // Already accepted by Zernio: only its outcome is missing, so never send it again.
+    if (post.zernioPostId) return reconcilePost(post);
+
     let targetedAccounts: any[] = [];
 
     try {
@@ -39,6 +122,12 @@ export async function publishPost(post: any): Promise<PublishResult> {
             post.failedReason = noAccountMsg;
             await post.save();
             return { success: false, postId: post._id.toString(), error: noAccountMsg };
+        }
+
+        for (const platform of post.platforms) {
+            if (!accounts.some((account: any) => account.platform === platform)) {
+                markPlatformFailed(post, platform, "This channel is not connected.");
+            }
         }
 
         // Consolidate mediaItems payload first
@@ -111,6 +200,7 @@ export async function publishPost(post: any): Promise<PublishResult> {
             content: post.content,
             publishNow: true,
             platforms: zernioPlatforms,
+            metadata: { socialAiPostId: post._id.toString() },
         };
 
         // Attach tags if provided (specifically for YouTube)
@@ -125,90 +215,51 @@ export async function publishPost(post: any): Promise<PublishResult> {
 
         console.log(`🚀 [PUBLISHER] Publishing post ${post._id} to Zernio across ${accounts.length} account(s)...`);
 
-        const response = await zernio.posts.createPost({
-            body: payload as any
-        });
+        // Saved before sending, so a retry after a timeout or a restart reuses the same request id.
+        if (!post.publishKey) post.publishKey = randomUUID();
+        post.publishStartedAt = new Date();
+        await post.save();
 
-        const responseData = response.data as any;
-        const publishedPost = responseData?.post || responseData;
+        let publishedPost: any;
+        try {
+            const response = await withTimeout(zernio.posts.createPost({
+                body: payload as any,
+                headers: { "x-request-id": post.publishKey }
+            }) as Promise<any>);
+            publishedPost = response?.data?.post || response?.data;
+        } catch (sendErr) {
+            publishedPost = await findOwnEarlierAttempt(sendErr, post);
+            if (!publishedPost) throw sendErr;
+        }
         if (!publishedPost) {
             throw new Error("Failed to get post object from Zernio response");
         }
 
-        const externalId = publishedPost._id || publishedPost.id;
-        const returnedPlatforms: any[] = Array.isArray(publishedPost.platforms) ? publishedPost.platforms : [];
-
-        // Check for complete failure (HTTP 207 Multi-Status or status: failed)
+        const reports = reportsOf(publishedPost);
         const allPlatformsFailed =
             publishedPost.status === "failed" ||
-            (returnedPlatforms.length > 0 && returnedPlatforms.every((p: any) => p.status === "failed"));
+            (reports.length > 0 && reports.every((report: any) => report.status === "failed"));
 
         if (allPlatformsFailed) {
-            const firstFailedMsg =
-                returnedPlatforms.find((p: any) => p.errorMessage)?.errorMessage ||
-                responseData?.error ||
-                responseData?.message ||
-                "Publishing failed across all platforms";
-            throw new Error(firstFailedMsg);
+            // This request id now belongs to a failed Zernio post, so another attempt needs a new one.
+            post.publishKey = undefined;
+            const firstFailed = reports.find((report: any) => report.errorMessage) ?? reports[0];
+            throw Object.assign(
+                new Error(firstFailed?.errorMessage || "Publishing failed across all platforms"),
+                { category: firstFailed?.errorCategory }
+            );
         }
 
-        console.log(`✅ [PUBLISHER] Zernio post processed: ${externalId}`);
-
-        if (!post.platformDetails) {
-            post.platformDetails = {};
-        }
-
-        let hasAnyPublished = false;
-        let hasAnyFailed = false;
-
-        for (const acc of accounts) {
-            if (!post.platformDetails[acc.platform]) {
-                post.platformDetails[acc.platform] = {};
-            }
-
-            const platReport = returnedPlatforms.find((p: any) => p.platform === acc.platform);
-
-            if (platReport && platReport.status === "failed") {
-                hasAnyFailed = true;
-                post.platformDetails[acc.platform].status = "failed";
-                post.platformDetails[acc.platform].failedReason = platReport.errorMessage || "Publishing failed on this platform";
-            } else {
-                hasAnyPublished = true;
-                post.platformDetails[acc.platform].status = "published";
-                post.platformDetails[acc.platform].publishedPostId = externalId;
-                post.platformDetails[acc.platform].publishedAt = new Date();
-                post.platformDetails[acc.platform].failedReason = undefined;
-                if (platReport?.platformPostUrl) {
-                    post.platformDetails[acc.platform].platformPostUrl = platReport.platformPostUrl;
-                }
-            }
-        }
-
-        // Determine overall post status
-        if (hasAnyPublished && hasAnyFailed) {
-            post.status = "partially_published";
-        } else if (hasAnyPublished) {
-            post.status = "published";
-            post.failedReason = undefined;
-        } else {
-            post.status = "failed";
-        }
-
-        await post.save();
-
-        await ActivityLog.create({
-            user: post.user,
-            actionType: "POST_PUBLISHED",
-            description: `Published post to ${accounts.map((a) => a.platform).join(", ")}`,
-            relatedPost: post._id,
-        });
-
-        return {
-            success: true,
-            postId: post._id.toString(),
-            publishedPlatforms: accounts.map((a) => a.platform)
-        };
+        console.log(`✅ [PUBLISHER] Zernio accepted post: ${publishedPost._id || publishedPost.id}`);
+        return await recordOutcome(post, publishedPost);
     } catch (err: any) {
+        // Zernio has the post and only our own bookkeeping failed. The post stays "publishing" in the
+        // database, and the next run finds it again by its request id.
+        if (post.zernioPostId) {
+            console.error(`❌ [PUBLISHER] Post ${post._id} was accepted but could not be saved:`, err?.message || err);
+            return { success: true, postId: post._id.toString(), pending: true };
+        }
+
         let errorMsg = "Failed to publish post";
 
         // Run error normalization through the targeted platform adapters
@@ -232,9 +283,26 @@ export async function publishPost(post: any): Promise<PublishResult> {
         }
 
         // Detect token expiration / revocation (401)
-        const statusCode = err?.response?.status;
+        const statusCode = err?.response?.status ?? err?.statusCode;
         const rawErrStr = JSON.stringify(err?.response?.data || err?.message || "");
-        const isTokenExpired = statusCode === 401 || /expired|revoked|invalid_token|unauthorized/i.test(errorMsg) || /expired|revoked|invalid_token|unauthorized/i.test(rawErrStr);
+        // The Zernio SDK reports a refusal of our own API key as a plain 401. That says nothing about
+        // the user's social accounts, so it must not disconnect them.
+        const isServiceAuthError =
+            err?.statusCode === 401 &&
+            err?.code !== "ACCOUNT_DISCONNECTED" &&
+            (/api.?key/i.test(rawErrStr) || !/expired|revoked|invalid_token/i.test(rawErrStr));
+        const isTokenExpired = !isServiceAuthError && (
+            statusCode === 401 ||
+            err?.code === "ACCOUNT_DISCONNECTED" ||
+            err?.category === "auth_expired" ||
+            /expired|revoked|invalid_token|unauthorized/i.test(errorMsg) ||
+            /expired|revoked|invalid_token|unauthorized/i.test(rawErrStr)
+        );
+
+        if (isServiceAuthError) {
+            errorMsg = "Our publishing service is temporarily unavailable. Your channels are still connected.";
+            console.error("❌ [PUBLISHER] Zernio refused our API key. Check ZERNIO_API_KEY.");
+        }
 
         if (isTokenExpired) {
             errorMsg = "Social account token expired or revoked. Please visit Channels & Accounts to reconnect your account.";
@@ -269,7 +337,10 @@ export async function publishPost(post: any): Promise<PublishResult> {
         // Publishing Retry Engine: Detect transient network/server failures for exponential backoff
         const isTransient =
             !isTokenExpired &&
-            (statusCode === 429 ||
+            (isServiceAuthError ||
+             err?.category === "platform_error" ||
+             err?.category === "system_error" ||
+             statusCode === 429 ||
              statusCode === 500 ||
              statusCode === 502 ||
              statusCode === 503 ||
@@ -278,8 +349,8 @@ export async function publishPost(post: any): Promise<PublishResult> {
              err?.code === "ETIMEDOUT" ||
              err?.code === "ENOTFOUND" ||
              err?.code === "ECONNREFUSED" ||
-             /timeout|network|gateway|temporarily unavailable|rate limit/i.test(errorMsg) ||
-             /timeout|network|gateway|temporarily unavailable|rate limit/i.test(rawErrStr));
+             /timeout|network|gateway|temporarily unavailable|rate limit|fetch failed/i.test(errorMsg) ||
+             /timeout|network|gateway|temporarily unavailable|rate limit|fetch failed/i.test(rawErrStr));
 
         const currentRetry = typeof post.retryCount === "number" ? post.retryCount : 0;
         const maxRetries = typeof post.maxRetries === "number" ? post.maxRetries : 3;
@@ -359,5 +430,6 @@ export async function publishPost(post: any): Promise<PublishResult> {
 
 // Backward-compatible export
 export const socialPublishingService = {
-    publishPost
+    publishPost,
+    reconcilePost
 };

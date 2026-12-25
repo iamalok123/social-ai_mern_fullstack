@@ -30,7 +30,8 @@ export interface AnalyticsSummary {
     topPosts: TopPost[];
 }
 
-const RANGE_DAYS = 7;
+const RANGES = [7, 30, 90];
+const DEFAULT_DAYS = 7;
 const TOP_POSTS_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -39,6 +40,8 @@ const CACHE_MAX_ENTRIES = 500;
 const cache = new Map<string, { expiresAt: number; value: AnalyticsSummary }>();
 
 export const clearAnalyticsSummaryCache = (): void => cache.clear();
+
+export const parseRangeDays = (value: unknown): number => (RANGES.includes(Number(value)) ? Number(value) : DEFAULT_DAYS);
 
 const toDay = (time: number): string => new Date(time).toISOString().slice(0, 10);
 
@@ -64,14 +67,14 @@ const sumMetrics = (rows: MetricValues[]): MetricValues => {
     return totals;
 };
 
-export const buildSummary = (dailyResponse: any, listResponse: any, now: number): AnalyticsSummary => {
+export const buildSummary = (dailyResponse: any, listResponse: any, now: number, days: number = DEFAULT_DAYS): AnalyticsSummary => {
     const byDate = new Map<string, any>();
     for (const row of Array.isArray(dailyResponse?.dailyData) ? dailyResponse.dailyData : []) {
         if (typeof row?.date === "string") byDate.set(row.date.slice(0, 10), row.metrics);
     }
 
-    const daily: DailyPoint[] = Array.from({ length: RANGE_DAYS }, (_, index) => {
-        const date = toDay(now - (RANGE_DAYS - 1 - index) * DAY_MS);
+    const daily: DailyPoint[] = Array.from({ length: days }, (_, index) => {
+        const date = toDay(now - (days - 1 - index) * DAY_MS);
         return { date, ...pickMetrics(byDate.get(date)) };
     });
 
@@ -93,30 +96,32 @@ export const buildSummary = (dailyResponse: any, listResponse: any, now: number)
     return {
         status: hasData ? "ok" : "empty",
         message: hasData ? null : "No results yet. Numbers appear here once your networks report them.",
-        range: { from: daily[0].date, to: daily[RANGE_DAYS - 1].date },
+        range: { from: daily[0].date, to: daily[days - 1].date },
         totals: sumMetrics(daily),
         daily,
         topPosts
     };
 };
 
-const withoutData = (status: "empty" | "unavailable", message: string, now: number): AnalyticsSummary => ({
-    ...buildSummary(null, null, now),
+const withoutData = (status: "empty" | "unavailable", message: string, now: number, days: number): AnalyticsSummary => ({
+    ...buildSummary(null, null, now, days),
     status,
     message
 });
 
 export const getAnalyticsSummary = async (
     user: { _id: unknown; zernioProfileId?: string | null },
-    now: number = Date.now()
+    now: number = Date.now(),
+    { days = DEFAULT_DAYS, platform }: { days?: number; platform?: string } = {}
 ): Promise<AnalyticsSummary> => {
     // Without a profile filter Zernio returns every user's data, so never query without one.
     const profileId = user.zernioProfileId;
     if (!profileId) {
-        return withoutData("empty", "Connect an account and publish a post to see results here.", now);
+        return withoutData("empty", "Connect an account and publish a post to see results here.", now, days);
     }
 
-    const cached = cache.get(profileId);
+    const cacheKey = `${profileId}:${days}:${platform ?? "all"}`;
+    const cached = cache.get(cacheKey);
     if (cached && cached.expiresAt > now) return cached.value;
 
     try {
@@ -125,15 +130,17 @@ export const getAnalyticsSummary = async (
             zernio.analytics.getDailyMetrics({
                 query: {
                     profileId,
+                    ...(platform ? { platform: platform as any } : {}),
                     source: "late",
                     attribution: "received",
-                    fromDate: toDay(now - (RANGE_DAYS - 1) * DAY_MS),
+                    fromDate: toDay(now - (days - 1) * DAY_MS),
                     toDate
                 }
             }),
             zernio.analytics.getAnalytics({
                 query: {
                     profileId,
+                    ...(platform ? { platform: platform as any } : {}),
                     source: "late",
                     fromDate: toDay(now - TOP_POSTS_DAYS * DAY_MS),
                     toDate,
@@ -146,14 +153,14 @@ export const getAnalyticsSummary = async (
 
         const listData = listResult.data as any;
         const summary = listData?.hasAnalyticsAccess === false
-            ? withoutData("unavailable", "Analytics isn't enabled for this workspace.", now)
-            : buildSummary(dailyResult.data, listData, now);
+            ? withoutData("unavailable", "Analytics isn't enabled for this workspace.", now, days)
+            : buildSummary(dailyResult.data, listData, now, days);
 
         if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
-        cache.set(profileId, { expiresAt: now + CACHE_TTL_MS, value: summary });
+        cache.set(cacheKey, { expiresAt: now + CACHE_TTL_MS, value: summary });
         return summary;
     } catch (error: any) {
         console.error("Failed to load analytics summary:", error?.message || error);
-        return withoutData("unavailable", "We couldn't load analytics right now. Try again in a few minutes.", now);
+        return withoutData("unavailable", "We couldn't load analytics right now. Try again in a few minutes.", now, days);
     }
 };
