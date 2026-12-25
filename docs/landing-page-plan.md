@@ -371,6 +371,8 @@ Sections 5 and 6 describe the first version. After feedback, most copy was repla
 - **Infographics:** the limits table is now a scale drawing of the five character limits. Steps, audiences, extras and pricing are illustrated.
 - **Product panels:** each has a looping scene and a short title, with no paragraph.
 - **Inner pages:** channel pages show the formats you can publish. Feature pages show where the feature sits in the workflow.
+- **Navbar:** a floating bar with the ink edge. Each link has its own pop colour, and the menus are colour tiles with an icon and a name.
+- **Login page:** uses the same bar, colours and animated scene, with a Log in / Sign up switch.
 - **Motion rules:** animations play only on screen, stop with the pause button, and are off for people who prefer reduced motion. Every graphic is complete without them. They live in `marketing/motion.css`.
 
 ### Measured

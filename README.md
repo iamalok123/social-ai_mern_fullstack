@@ -92,7 +92,7 @@ npm run dev              # Starts Vite dev server on http://localhost:5173
 | `JWT_SECRET` | Secret key for signing JWT tokens |
 | `ZERNIO_API_KEY` | Zernio API key for social publishing |
 | `GEMINI_API_KEY` | Google Gemini API key for AI text generation |
-| `GEMINI_MODEL` | Gemini model ID (e.g. `gemini-2.0-flash`) |
+| `GEMINI_MODEL` | Gemini model ID (e.g. `gemini-flash-latest`) |
 | `CLOUDINARY_*` | Cloud name, API key, and secret for media assets |
 | `CLOUDFLARE_*` | Account ID, API token, and model for image generation |
 | `GOOGLE_CLIENT_ID`| Client ID for Google OAuth authentication |
@@ -137,7 +137,17 @@ cd frontend && npm test
 
 - **Frontend**: Deploy to [Vercel](https://vercel.com) or [Netlify](https://netlify.com) with `VITE_BACKEND_URL`.
 - **Backend**: Deploy to [Render](https://render.com) or [Railway](https://railway.app).
-- **Prevent Cold Starts**: Set up a free 5-10 min recurring ping (e.g. [cron-job.org](https://cron-job.org)) targeting `https://<backend-host>/api/posts/cron-trigger` to ensure on-time publishing on free-tier hosting.
+- **Keep the free backend awake**: Render's free plan puts the server to sleep after 15 minutes without requests, and scheduled posts wait until it wakes up. Set up a free [cron-job.org](https://cron-job.org) job that calls `https://<backend-host>/api/posts/cron-trigger` every minute.
+
+### Free plan limits
+
+| Service | Limit to know | How the app deals with it |
+|---|---|---|
+| Render | Sleeps after 15 minutes, 512 MB memory, 750 hours a month | Wake-up job above, media goes straight from the browser to Cloudinary |
+| Cloudinary | Pictures up to 10 MB, videos up to 100 MB, 25 credits a month | File size is checked before uploading, unused media is deleted daily |
+| Zernio | 2 connected channels for the whole API key, shared by all users | Every channel after that is billed by Zernio |
+| Gemini | A small number of requests a day | Falls back to a lighter model, then asks the user to try again later |
+| MongoDB Atlas | 0.5 GB storage | Only text and links are stored |
 
 ---
 
