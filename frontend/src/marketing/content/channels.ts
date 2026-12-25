@@ -10,7 +10,7 @@ export const CHANNELS: Channel[] = [
         formats: "Posts",
         headline: "Say it in 280, right on time",
         intro: "Write, check and schedule posts for X, with a counter that counts the way X does.",
-        samplePost: "We rebuilt our onboarding from scratch.\n\nHalf the steps, twice the coffee. See what changed: https://example.com/onboarding #buildinpublic",
+        samplePost: "We rebuilt our onboarding from scratch.\n\nHalf the steps, twice the coffee. See what changed: https://example.com #buildinpublic",
         tools: [
             { icon: "link", title: "Links counted properly", text: "Every link counts as 23 characters, the same way X counts it." },
             { icon: "image", title: "Up to 4 images", text: "Add images and check how the grid looks before it goes out." },
