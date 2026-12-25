@@ -10,6 +10,16 @@ const generateToken = (id: string) => {
     return jwt.sign({id}, process.env.JWT_SECRET as string, {expiresIn: "30d"});
 }
 
+const authResponse = (user: any, fallbackProvider: "email" | "google") => ({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    picture: user.picture,
+    authProvider: user.authProvider || fallbackProvider,
+    needsOnboarding: user.onboardingStatus === "pending",
+    token: generateToken(user._id.toString())
+});
+
 
 // Register User
 // POST /api/auth/register
@@ -42,18 +52,12 @@ export const registerUser = async (req: Request, res: Response): Promise<void> =
             name: name.trim(),
             email: normalizedEmail,
             password: hashedPassword,
-            authProvider: "email"
+            authProvider: "email",
+            onboardingStatus: "pending"
         });
 
         if (user) {
-            res.status(201).json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                picture: user.picture,
-                authProvider: user.authProvider || "email",
-                token: generateToken(user._id.toString())
-            });
+            res.status(201).json(authResponse(user, "email"));
         } else {
             res.status(400).json({ message: "Invalid user data" });
         }
@@ -79,14 +83,7 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
         const user = await User.findOne({ email: normalizedEmail });
 
         if (user && user.password && (await bcrypt.compare(password, user.password))) {
-            res.status(200).json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                picture: user.picture,
-                authProvider: user.authProvider || "email",
-                token: generateToken(user._id.toString())
-            });
+            res.status(200).json(authResponse(user, "email"));
         } else if (user && user.authProvider === "google" && !user.password) {
             res.status(400).json({ message: "This account uses Google Sign-In. Please sign in with Google." });
             return;
@@ -163,7 +160,8 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
                 name: targetName,
                 email: normalizedEmail,
                 picture,
-                authProvider: "google"
+                authProvider: "google",
+                onboardingStatus: "pending"
             });
         } else {
             let isModified = false;
@@ -189,14 +187,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             }
         }
 
-        res.status(200).json({
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-            picture: user.picture,
-            authProvider: user.authProvider || "google",
-            token: generateToken(user._id.toString())
-        });
+        res.status(200).json(authResponse(user, "google"));
     } catch (error: any) {
         res.status(500).json({ message: error?.message || "Google Authentication Failed" });
     }

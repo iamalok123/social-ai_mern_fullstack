@@ -1,7 +1,9 @@
 import { Response } from "express";
 import mongoose from "mongoose";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
-import { GoogleGenAI } from "@google/genai";
+import { AiUnavailableError, askAi, hasAiKey, parseJson } from "../services/ai/gemini.js";
+import { describeCreator } from "../services/ai/creatorProfile.js";
+import { HONESTY_RULES } from "../services/ai/writingRules.js";
 import { cloudinary } from "../config/cloudinary.js";
 import { Idea } from "../models/Idea.js";
 
@@ -19,12 +21,11 @@ export const generateAiIdeas = async (req: AuthRequest, res: Response): Promise<
         const cleanString = (val: any, maxLen = 200) =>
             typeof val === "string" ? val.trim().slice(0, maxLen).replace(/[\u0000-\u001F\u007F-\u009F]/g, "") : "";
 
-        const apiKey = process.env.GEMINI_API_KEY;
         const biz = cleanString(businessType) || "General Business";
         const aud = cleanString(targetAudience) || "Target Audience";
         const top = cleanString(topic) || "Growth & Engagement";
 
-        if (!apiKey) {
+        if (!hasAiKey()) {
             const fallbackIdeas = [
                 {
                     title: `How ${biz} Solves Top Pain Points`,
@@ -51,86 +52,39 @@ export const generateAiIdeas = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const ai = new GoogleGenAI({ apiKey });
+        const generatedIdeas = await askAi(
+            `Suggest four different social media content ideas.
 
-        const prompt = `You are a world-class social media content strategist.
-Generate exactly 4 unique, creative, high-converting social media content ideas for the business details below.
+Business or topic area: ${biz}
+Audience: ${aud}
+Focus: ${top}
+${describeCreator(req.user?.creatorProfile)}
+${HONESTY_RULES}
 
-Business/Niche: ${biz}
-Target Audience: ${aud}
-Topic/Focus: ${top}
-
-Return ONLY a valid JSON array of 4 objects with this exact structure:
-[
-  {
-    "title": "Catchy title string",
-    "description": "2-3 sentences explaining the hook, post format, and content outline.",
-    "tags": ["Tag1", "Tag2"]
-  }
-]
-Do not output markdown codeblocks or text outside the JSON array.`;
-
-        const envModel = process.env.GEMINI_MODEL;
-        const defaultModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
-        const modelsToTry = Array.from(new Set(envModel ? [envModel, ...defaultModels] : defaultModels));
-
-        let generatedIdeas: any[] = [];
-        let success = false;
-
-        for (const modelName of modelsToTry) {
-            try {
-                console.log(`🤖 [IDEAS AI] Requesting content ideas via Gemini Model: ${modelName}...`);
-                const response = await ai.models.generateContent({
-                    model: modelName,
-                    contents: prompt,
-                });
-                const responseText = response.text ? response.text.trim() : "";
-                
-                const cleanedText = responseText.replace(/```json/gi, "").replace(/```/g, "").trim();
-                const parsed = JSON.parse(cleanedText);
-
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    generatedIdeas = parsed.slice(0, 4).map((item) => ({
-                        title: item.title || `Content Idea for ${biz}`,
-                        description: item.description || `Engaging post for ${aud}`,
-                        tags: Array.isArray(item.tags) ? item.tags : ["AI Generated"],
+Return a JSON array of four objects with these keys:
+- "title": a short, specific title
+- "description": two or three sentences on the opening, the format and what the post covers
+- "tags": one to three short labels`,
+            (reply) => {
+                const parsed = parseJson(reply);
+                const ideas = (Array.isArray(parsed) ? parsed : [])
+                    .filter((item) => item?.title && item?.description)
+                    .slice(0, 4)
+                    .map((item) => ({
+                        title: String(item.title),
+                        description: String(item.description),
+                        tags: Array.isArray(item.tags) ? item.tags.map(String).slice(0, 3) : []
                     }));
-                    success = true;
-                    break;
-                }
-            } catch (err: any) {
-                const errMsg = err?.status || err?.code || err?.message || "Unknown error";
-                console.warn(`⚠️ [IDEAS AI] Model ${modelName} failed (${errMsg}), trying next model...`);
+                return ideas.length > 0 ? ideas : null;
             }
-        }
-
-        if (!success || generatedIdeas.length === 0) {
-            generatedIdeas = [
-                {
-                    title: `How ${biz} Solves Top Pain Points`,
-                    description: `An engaging educational carousel addressing common struggles for ${aud} with 3 actionable solutions.`,
-                    tags: ["Carousel", "Educational", "AI Generated"],
-                },
-                {
-                    title: `3 Costly Mistakes ${aud} Make Every Day`,
-                    description: `High-hook video reel script exposing industry myths in ${biz} and introducing your workflow as the ultimate cure.`,
-                    tags: ["Reel Script", "Hook", "AI Generated"],
-                },
-                {
-                    title: `Behind-the-Scenes: A Day in the Life with ${biz}`,
-                    description: `Authentic storytelling post demonstrating value, values, and genuine human connection for ${aud}.`,
-                    tags: ["Storytelling", "Brand", "AI Generated"],
-                },
-                {
-                    title: `The Ultimate ${biz} Masterclass for ${aud}`,
-                    description: `A comprehensive guide outlining how ${aud} can maximize efficiency and results using ${biz}.`,
-                    tags: ["Guide", "Growth", "AI Generated"],
-                },
-            ];
-        }
+        );
 
         res.status(200).json({ ideas: generatedIdeas });
     } catch (error: any) {
+        if (error instanceof AiUnavailableError) {
+            res.status(503).json({ message: error.message });
+            return;
+        }
         console.error("AI Idea Generation Error:", error);
         res.status(500).json({ message: error?.message || "Failed to generate AI ideas." });
     }
@@ -268,7 +222,7 @@ export const deleteIdea = async (req: AuthRequest, res: Response): Promise<void>
     }
 };
 
-// Helper function for local AI Assistant fallback when Gemini API limit is hit or unavailable
+// Simple text changes for installations without an AI key
 const fallbackAiTransform = (content: string, action: string): string => {
     const trimmed = content.trim();
     if (action === "grammar") {
@@ -320,15 +274,13 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
 
         const sanitizedContent = content.trim().slice(0, 5000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (!apiKey) {
+        if (!hasAiKey()) {
             console.log(`✅ [MODIFY AI PROVIDER] Modified content via Local Fallback Engine (No API Key configured)`);
             const modifiedContent = fallbackAiTransform(sanitizedContent, action);
             res.status(200).json({ modifiedContent });
             return;
         }
 
-        const ai = new GoogleGenAI({ apiKey });
         let prompt = "";
 
         if (action === "grammar") {
@@ -342,38 +294,14 @@ export const aiAssistantIdea = async (req: AuthRequest, res: Response): Promise<
             return;
         }
 
-        const envModel = process.env.GEMINI_MODEL;
-        const defaultModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
-        const modelsToTry = Array.from(new Set(envModel ? [envModel, ...defaultModels] : defaultModels));
-
-        let modifiedContent = "";
-        let success = false;
-
-        for (const modelName of modelsToTry) {
-            try {
-                const response = await ai.models.generateContent({
-                    model: modelName,
-                    contents: prompt,
-                });
-                
-                if (response.text) {
-                    modifiedContent = response.text.trim();
-                    success = true;
-                    break;
-                }
-            } catch (err: any) {
-                const errMsg = err?.status || err?.code || err?.message || "Unknown error";
-                console.warn(`⚠️ [MODIFY AI] Model ${modelName} failed (${errMsg}), trying next model...`);
-            }
-        }
-
-        if (!success || !modifiedContent) {
-            console.log(`✅ [MODIFY AI PROVIDER] Modified content via Local Fallback Engine (action: ${action}, Gemini API limits hit)`);
-            modifiedContent = fallbackAiTransform(content, action);
-        }
+        const modifiedContent = await askAi(prompt, (reply) => reply || null, false);
 
         res.status(200).json({ modifiedContent });
     } catch (error: any) {
+        if (error instanceof AiUnavailableError) {
+            res.status(503).json({ message: error.message });
+            return;
+        }
         console.error("AI Assistant Error:", error);
         res.status(500).json({ message: error?.message || "Failed to process content with AI." });
     }

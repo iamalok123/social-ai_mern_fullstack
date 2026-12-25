@@ -9,6 +9,8 @@ import accountRouter from "./routes/accountRoutes.js";
 import postRouter from "./routes/postRoutes.js";
 import activityRouter from "./routes/activityRoutes.js";
 import ideaRouter from "./routes/ideaRoutes.js";
+import profileRouter from "./routes/profileRoutes.js";
+import aiRouter from "./routes/aiRoutes.js";
 import platformRouter from "./routes/platformRoutes.js";
 import "./services/social/index.js";
 import { initScheduler, stopScheduler } from "./services/schedulerService.js";
@@ -66,6 +68,14 @@ const authLimiter = rateLimit({
     message: { message: "Too many authentication attempts, please try again later." },
 });
 
+const aiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 60,                   // 60 AI requests per window per IP
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "You have used the AI a lot in a short time. Please wait a few minutes." },
+});
+
 // Health Check Endpoints (placed before rate limiter for orchestrators, external pingers & uptime monitors)
 app.get('/health', getHealth);
 app.get('/health/live', getHealthLive);
@@ -88,6 +98,8 @@ app.use("/api/posts", postRouter);
 app.use("/api/platforms", platformRouter);
 app.use("/api/ideas", ideaRouter);
 app.use("/api/activity", activityRouter);
+app.use("/api/profile", profileRouter);
+app.use("/api/ai", aiLimiter, aiRouter);
 
 // Global Error Handler
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -105,6 +117,11 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 
     if (err?.name === "ValidationError") {
         res.status(400).json({ message: err?.message || "Validation error" });
+        return;
+    }
+
+    if (err?.code === "LIMIT_FILE_SIZE") {
+        res.status(413).json({ message: "That file is too large. Files sent this way can be up to 10 MB." });
         return;
     }
 

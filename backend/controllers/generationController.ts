@@ -1,7 +1,9 @@
 import { Response } from "express";
 import mongoose from "mongoose";
 import { AuthRequest } from "../middlewares/authMiddleware.js";
-import { GoogleGenAI } from "@google/genai";
+import { AiUnavailableError, askAi, hasAiKey, parseJson } from "../services/ai/gemini.js";
+import { describeCreator } from "../services/ai/creatorProfile.js";
+import { HONESTY_RULES } from "../services/ai/writingRules.js";
 import { cloudinary } from "../config/cloudinary.js";
 import { Generation } from "../models/Generation.js";
 import { Post } from "../models/Post.js";
@@ -70,57 +72,31 @@ export const generateCaptionVariations = async (req: AuthRequest, res: Response)
         // Defensive sanitization: cap length and strip ASCII control chars
         const topic = rawTopic.trim().slice(0, 1000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
-        const apiKey = process.env.GEMINI_API_KEY;
         let variations: Array<{ angle: string; hook: string; content: string }> = [];
 
-        if (apiKey) {
-            const ai = new GoogleGenAI({ apiKey });
-            const envModel = process.env.GEMINI_MODEL;
-            const defaultModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
-            const modelsToTry = Array.from(new Set(envModel ? [envModel, ...defaultModels] : defaultModels));
+        if (hasAiKey()) {
+            variations = await askAi(
+                `Write three versions of a social media post about: "${topic}".
+Tone: ${tone || "Professional"}.
+${describeCreator(req.user?.creatorProfile)}
+Each version opens in a different way:
+1. "Story-Driven": opens with a scene or moment the reader knows.
+2. "Question-First": opens with a question that makes the reader think.
+3. "Contrarian Insight": opens by challenging a common belief about the topic.
 
-            for (const modelName of modelsToTry) {
-                try {
-                    console.log(`📝 [VARIATIONS GEN] Requesting 3 hook variations via Gemini (${modelName})...`);
-                    const response = await ai.models.generateContent({
-                        model: modelName,
-                        contents: `You are an elite viral social media copywriter.
-Generate 3 distinctly angled hook variations for the topic: "${topic}".
+${HONESTY_RULES}
 
-Tone/Style: ${tone || "Professional"}.
-
-Requirements:
-Create exactly 3 variations, each with a different psychological hook angle:
-1. "Story-Driven": A relatable narrative or personal experience opening that draws readers in emotionally.
-2. "Question-First": A thought-provoking, curiosity-inducing opening question that stops the scroll and demands reflection.
-3. "Contrarian Insight": A counter-intuitive truth, myth-buster, or industry assumption challenger.
-
-Each variation must include:
-- "angle": Angle name ("Story-Driven", "Question-First", or "Contrarian Insight")
-- "hook": The specific 1-2 sentence hook headline.
-- "content": A complete, polished social media post (80-150 words) starting with that hook, including body insights, clear takeaways, and 3 hashtags.
-
-Format output STRICTLY as valid JSON with a root key "variations" containing an array of 3 objects with keys "angle", "hook", and "content". Do not wrap in markdown quotes.`,
-                    });
-
-                    const rawText = response.text || "";
-                    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-                    if (jsonMatch) {
-                        const parsed = JSON.parse(jsonMatch[0]);
-                        if (Array.isArray(parsed.variations) && parsed.variations.length > 0) {
-                            variations = parsed.variations;
-                            console.log(`✅ [VARIATIONS GEN] Successfully generated via Gemini (${modelName})`);
-                            break;
-                        }
-                    }
-                } catch (err: any) {
-                    console.warn(`⚠️ [VARIATIONS GEN] Model ${modelName} failed:`, err?.message || err);
+Return a JSON object with the key "variations": an array of three objects with "angle" (the name above),
+"hook" (the opening, one or two sentences) and "content" (the whole post of 80 to 150 words, starting with that hook, with up to three hashtags at the end).`,
+                (reply) => {
+                    const list = parseJson(reply)?.variations;
+                    return Array.isArray(list) && list.length > 0 && list.every((entry) => entry?.hook && entry?.content) ? list : null;
                 }
-            }
+            );
         }
 
-        // Deterministic fallback engine if Gemini is offline, key is missing, or quota is exhausted
-        if (!variations || variations.length === 0) {
+        // Sample output for installations without an AI key. A failed request is reported as an error instead.
+        if (variations.length === 0) {
             console.log("ℹ️ [VARIATIONS GEN] Generating variations via deterministic fallback engine");
             const cleanTopic = topic.trim();
 
@@ -145,6 +121,10 @@ Format output STRICTLY as valid JSON with a root key "variations" containing an 
 
         res.status(200).json({ topic, tone: tone || "Professional", variations });
     } catch (error: any) {
+        if (error instanceof AiUnavailableError) {
+            res.status(503).json({ message: error.message });
+            return;
+        }
         console.error("Generate Variations Error:", error);
         res.status(500).json({ message: error?.message || "Failed to generate variations" });
     }
@@ -163,75 +143,27 @@ export const generatePost = async (req: AuthRequest, res: Response): Promise<voi
 
         const sanitizedPrompt = prompt.trim().slice(0, 1000).replace(/[\u0000-\u001F\u007F-\u009F]/g, "");
 
-        const apiKey = process.env.GEMINI_API_KEY;
-        if (!apiKey) {
+        if (!hasAiKey()) {
             res.status(400).json({ message: "Gemini API Key is missing. Please add it to your server/.env file." });
             return;
         }
 
-        const ai = new GoogleGenAI({ apiKey });
+        const { content, imagePrompt } = await askAi(
+            `Write a social media post for this request: "${sanitizedPrompt}".
+Tone: ${tone || "Professional"}.
+${describeCreator(req.user.creatorProfile)}
+${HONESTY_RULES}
 
-        let content = "";
-        let imagePrompt = sanitizedPrompt;
-        let generatedSuccessfully = false;
-
-        const envModel = process.env.GEMINI_MODEL;
-        const defaultModels = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-pro"];
-        const modelsToTry = Array.from(new Set(envModel ? [envModel, ...defaultModels] : defaultModels));
-
-        for (const modelName of modelsToTry) {
-            try {
-                console.log(`📝 [TEXT GEN] Requesting text post via Gemini Model: ${modelName}...`);
-                const textResponse = await ai.models.generateContent({
-                    model: modelName,
-                    contents: `You are an expert AI social media content strategist and visual prompt architect.
-Generate an engaging, high-performing social media post based on this request: "${sanitizedPrompt}".
-
-Requirements:
-1. "content": Write a comprehensive, detailed, and captivating post between 100 and 200 words. Do NOT write short 1-2 sentence posts. Include a compelling hook, detailed insights or narrative, actionable takeaways, a clear call to action (CTA), and 3-5 trending hashtags. Make it a LONG and detailed post.
-2. "imagePrompt": Create a vivid, standalone visual scene description (30-50 words) that explicitly visualizes the core subject matter and narrative of the generated post text. Describe specific subjects, background elements, mood, and lighting so an AI image generator can create a perfectly matching social media graphic.
-
-Tone/Style: ${tone || "Professional"}.
-
-Format your output STRICTLY as a valid JSON object with keys "content" and "imagePrompt". Do not include markdown code fence formatting outside the JSON.`,
-                });
-
-                const rawText = textResponse.text || "";
-                const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-                const data = jsonMatch ? JSON.parse(jsonMatch[0]) : { content: rawText, imagePrompt: prompt };
-
-                if (data.content) {
-                    content = data.content;
-                    imagePrompt = data.imagePrompt || prompt;
-                    generatedSuccessfully = true;
-                    console.log(`✅ [TEXT GEN PROVIDER] Generated via Gemini Model (${modelName})`);
-                    break;
-                }
-            } catch (err: any) {
-                const errMsg = err?.status || err?.code || err?.message || "Unknown error";
-                console.warn(`⚠️ [TEXT GEN] Gemini model ${modelName} attempt failed (${errMsg}), trying next model...`);
+Return a JSON object with these keys:
+- "content": the finished post, 80 to 180 words unless the request asks for another length. A strong first line, something useful for the reader, a clear next step and up to four specific hashtags.
+- "imagePrompt": 30 to 50 words describing one picture that fits the post: subject, setting, mood and light. No text in the picture.`,
+            (reply) => {
+                const data = parseJson(reply);
+                return typeof data?.content === "string" && data.content.trim()
+                    ? { content: data.content.trim() as string, imagePrompt: (data.imagePrompt as string) || sanitizedPrompt }
+                    : null;
             }
-        }
-
-        if (!generatedSuccessfully || !content) {
-            console.log(`✅ [TEXT GEN PROVIDER] Generated via Dynamic Fallback Engine (Gemini API limits reached)`);
-            const formattedTopic = prompt.trim();
-            const capitalizedTopic = formattedTopic.charAt(0).toUpperCase() + formattedTopic.slice(1);
-
-            const topicTags = formattedTopic
-                .replace(/[^a-zA-Z0-9\s]/g, "")
-                .split(/\s+/)
-                .filter((w: string) => w.length > 3 && !["with", "from", "that", "this", "your", "their", "about", "using", "masterclass", "guide"].includes(w.toLowerCase()))
-                .slice(0, 3)
-                .map((w: string) => `#${w.charAt(0).toUpperCase()}${w.slice(1).toLowerCase()}`)
-                .join(" ");
-
-            const cleanHashtags = topicTags ? topicTags : "#Tech #Innovation";
-
-            content = `🚀 Comprehensive Guide & Deep Dive: ${capitalizedTopic}\n\nIn today's fast-evolving digital landscape, mastering ${formattedTopic} has become an essential strategy for creators, professionals, and forward-thinking teams. Whether you are building new solutions from scratch or refining your existing workflows, taking a structured approach to this topic drives substantial, measurable impact.\n\nKey Strategic Pillars for Success:\n• Strategic Vision: Align your core goals with actionable steps designed specifically around ${formattedTopic}.\n• Modern Frameworks & Tools: Implement cutting-edge automation and proven industry practices to eliminate operational friction.\n• Continuous Optimization: Measure key metrics, gather feedback, and continuously iterate to sustain long-term growth.\n\nBy taking proactive initiative on ${formattedTopic}, you position yourself for long-term productivity and innovation in your field.\n\n💬 What is your biggest challenge or top tip when working on ${formattedTopic}? We would love to hear your insights in the comments below!\n\n${cleanHashtags} #${tone || "Professional"} #GrowthMindset #Leadership #FutureOfWork`;
-
-            imagePrompt = `A high-impact conceptual visual representing ${formattedTopic} with modern ambient lighting and professional studio composition.`;
-        }
+        );
 
         let mediaUrl = "";
         if (generateImage) {
@@ -252,6 +184,10 @@ Format your output STRICTLY as a valid JSON object with keys "content" and "imag
 
         res.status(201).json(generation);
     } catch (error: any) {
+        if (error instanceof AiUnavailableError) {
+            res.status(503).json({ message: error.message });
+            return;
+        }
         console.error("Generate Post Error:", error);
         res.status(500).json({ message: error?.message || "Failed to generate post" });
     }
