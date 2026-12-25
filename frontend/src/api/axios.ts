@@ -36,6 +36,9 @@ export const API_PATHS = {
         SCHEDULE: "/api/posts",
         SIGNED_UPLOAD_URL: "/api/posts/signed-upload-url",
         DELETE: (id: string) => `/api/posts/${id}`,
+        UPDATE: (id: string) => `/api/posts/${id}`,
+        RETRY: (id: string) => `/api/posts/${id}/retry`,
+        BEST_TIMES: "/api/posts/best-times",
         RESCHEDULE: (id: string) => `/api/posts/${id}/reschedule`,
         ANALYTICS: (id: string) => `/api/posts/${id}/analytics`,
         ANALYTICS_SUMMARY: "/api/posts/analytics/summary",
@@ -43,6 +46,15 @@ export const API_PATHS = {
         GENERATE_VARIATIONS: "/api/posts/generate-variations",
         GET_GENERATIONS: "/api/posts/generations",
         DELETE_GENERATION: (id: string) => `/api/posts/generations/${id}`,
+    },
+
+    PROFILE: "/api/profile",
+
+    AI: {
+        REWRITE: "/api/ai/rewrite",
+        TAILOR: "/api/ai/tailor",
+        PLAN: "/api/ai/plan",
+        TEMPLATE: "/api/ai/template",
     },
 
     ACTIVITY: {
@@ -54,11 +66,14 @@ export const API_PATHS = {
         CREATE: "/api/ideas",
         UPDATE: (id: string) => `/api/ideas/${id}`,
         DELETE: (id: string) => `/api/ideas/${id}`,
-        UPLOAD_IMAGE: "/api/ideas/upload",
         GENERATE_AI: "/api/ideas/generate-ai",
         AI_ASSISTANT: "/api/ideas/ai-assistant",
     },
 };
+
+/** The message the server sent, or a plain fallback. */
+export const errorMessage = (error: any, fallback: string): string =>
+    error?.response?.data?.message || (error?.response ? fallback : "We couldn't reach the server. Check your connection and try again.");
 
 export const api = axios.create({
     baseURL: BASE_URL,

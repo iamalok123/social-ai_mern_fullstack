@@ -9,6 +9,7 @@ export interface User {
     email: string;
     picture?: string;
     authProvider?: "email" | "google";
+    needsOnboarding?: boolean;
 }
 
 interface AuthContextType {
@@ -17,6 +18,7 @@ interface AuthContextType {
     isAuthenticated: boolean;
     token: string | null;
     login: (userData: User, token: string) => void;
+    updateUser: (changes: Partial<User>) => void;
     logout: () => void;
 }
 
@@ -83,6 +85,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         api.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
     }
 
+    const updateUser = (changes: Partial<User>) => {
+        if (!user) return;
+        const updated = { ...user, ...changes };
+        setUser(updated);
+        localStorage.setItem("user", JSON.stringify(updated));
+    }
+
     const logout = () => {
         const userId = user?._id || user?.id;
         if (userId) {
@@ -105,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isAuthenticated: !!token,
                 token,
                 login,
+                updateUser,
                 logout,
             }}
         >

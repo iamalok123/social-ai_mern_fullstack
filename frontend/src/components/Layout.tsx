@@ -1,81 +1,52 @@
-import { useState } from "react";
-import Sidebar from "./Sidebar";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { MenuIcon } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { Navigate, Outlet } from "react-router-dom";
+import { Loader2, Menu } from "lucide-react";
+import { AppDataProvider } from "../context/AppDataContext";
+import { ComposerProvider } from "../context/ComposerContext";
 import { useAuth } from "../context/AuthContext";
+import MobileBar from "./Shell/MobileBar";
+import Sidebar from "./Shell/Sidebar";
+import { ICON_BUTTON } from "./ui/styles";
 
-const pageTitle: Record<string, string> = {
-    "/dashboard": "Dashboard",
-    "/accounts": "Social Accounts",
-    "/schedule": "Post Scheduler",
-    "/ai-composer": "AI Composer",
-    "/ideas": "Content Ideas",
-    "/change-password": "Change Password",
-}
+const Onboarding = lazy(() => import("./Creator/Onboarding"));
 
-const Layout = () => {
-    const { isAuthenticated, isLoading } = useAuth();
+const Loading = () => (
+    <div className="flex h-full items-center justify-center" role="status" aria-label="Loading">
+        <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />
+    </div>
+);
 
-    const location = useLocation();
-    const title = pageTitle[location.pathname] || "Page Not Found";
+export default function Layout() {
+    const { isAuthenticated, isLoading, user } = useAuth();
+    const [menuOpen, setMenuOpen] = useState(false);
 
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    if (isLoading) return <div className="app h-dvh bg-ground"><Loading /></div>;
+    if (!isAuthenticated) return <Navigate to="/" replace />;
 
-    if (isLoading) {
-        return (
-            <div className="flex h-screen items-center justify-center bg-slate-50">
-                <div className='size-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin'/>
-            </div>
-        )
-    }
-
-    if (!isAuthenticated) {
-        return <Navigate to="/" replace />;
-    }
     return (
-        <div className="flex h-screen bg-slate-100 dark:bg-black text-slate-900 dark:text-zinc-100 font-sans transition-colors duration-200">
-            {/* Mobile Overlay */}
-            {isMobileMenuOpen &&
-                <div
-                    className="fixed inset-0 bg-slate-900/50 dark:bg-black/80 z-40 md:hidden"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                />
-            }
-
-            <Sidebar
-                isOpen={isMobileMenuOpen}
-                setIsOpen={setIsMobileMenuOpen}
-            />
-
-            <div className="flex flex-col flex-1 overflow-hidden">
-                {/* Top Bar */}
-                <header className="h-16 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-4 md:px-8 gap-4 transition-colors">
-                    <div className="flex items-center gap-4">
-                        <button
-                            className="md:hidden p-2 -ml-2 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
-                            onClick={() => setIsMobileMenuOpen(true)}
-                        >
-                            <MenuIcon className="h-6 w-6 text-slate-600 dark:text-zinc-300" />
-                        </button>
-                        <div>
-                            <h1 className="text-slate-900 dark:text-white font-semibold text-[15px] sm:text-base">
-                                {title}
-                            </h1>
-                            <p className="text-xs text-slate-400 dark:text-zinc-400 hidden sm:block">
-                                Manage and automate your social presence
-                            </p>
+        <div className="app h-dvh bg-ground font-body text-ink">
+            <AppDataProvider>
+                {user?.needsOnboarding ? (
+                    <Suspense fallback={<Loading />}><Onboarding /></Suspense>
+                ) : (
+                    <ComposerProvider>
+                        <div id="app-shell" className="flex h-full flex-col md:flex-row">
+                            <div className="flex shrink-0 items-center gap-2 px-3 py-2 md:hidden">
+                                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" className={ICON_BUTTON}><Menu className="size-6" /></button>
+                                <img src="/logo.svg" alt="" className="size-7" />
+                                <span className="font-sans text-lg font-semibold tracking-tight">Social AI</span>
+                            </div>
+                            {menuOpen && <div className="fixed inset-0 z-20 bg-night/55 md:hidden" onClick={() => setMenuOpen(false)} />}
+                            <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
+                            <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-y border-line bg-canvas md:my-2.5 md:mr-2.5 md:rounded-3xl md:border">
+                                <Suspense fallback={<Loading />}><Outlet /></Suspense>
+                            </main>
+                            <MobileBar />
                         </div>
-                    </div>
-                    <div id="header-actions" className="flex items-center gap-2" />
-                </header>
-
-                <main className="flex-1 overflow-auto p-4 sm:p-6 md:p-6 xl:p-6 bg-slate-100 dark:bg-black text-slate-900 dark:text-zinc-100 transition-colors">
-                    <Outlet />
-                </main>
-
-            </div>
+                    </ComposerProvider>
+                )}
+            </AppDataProvider>
+            <div id="app-dialogs" />
         </div>
-    )
+    );
 }
-
-export default Layout
