@@ -25,21 +25,19 @@ export function registerPlatformAlias(alias: string, targetPlatformId: string): 
 }
 
 /**
- * Retrieve a platform adapter by platformId or alias
+ * Retrieve a platform adapter by platformId or alias. The id may come straight from a request, so it can be missing.
  */
-export function getPlatformAdapter(platformId: string): PlatformAdapter | undefined {
+export function getPlatformAdapter(platformId: unknown): PlatformAdapter | undefined {
+    if (typeof platformId !== "string") return undefined;
     const normalized = platformId.toLowerCase();
-    const targetId = aliases.get(normalized) || normalized;
-    return adapters.get(targetId);
+    return adapters.get(aliases.get(normalized) || normalized);
 }
 
 /**
  * Check if a platform adapter is registered
  */
-export function hasPlatformAdapter(platformId: string): boolean {
-    const normalized = platformId.toLowerCase();
-    const targetId = aliases.get(normalized) || normalized;
-    return adapters.has(targetId);
+export function hasPlatformAdapter(platformId: unknown): boolean {
+    return getPlatformAdapter(platformId) !== undefined;
 }
 
 /**

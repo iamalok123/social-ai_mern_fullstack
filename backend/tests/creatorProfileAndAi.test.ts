@@ -10,7 +10,7 @@ import { PLATFORM_RULES } from "../services/ai/writingRules.js";
 import { planPosts, rewriteText, tailorForPlatforms } from "../controllers/aiController.js";
 import { updateProfile } from "../controllers/profileController.js";
 import { googleAuth } from "../controllers/authController.js";
-import { updatePost } from "../controllers/postController.js";
+import { getDashboardAnalytics, updatePost } from "../controllers/postController.js";
 import { postValidationMiddleware } from "../middlewares/postValidationMiddleware.js";
 import { clearBestTimesCache, getBestTimes } from "../services/bestTimesService.js";
 import { parseRangeDays } from "../services/analyticsSummaryService.js";
@@ -159,6 +159,14 @@ describe("Drafts and editing", () => {
 });
 
 describe("Best times and ranges", () => {
+    it("gives results for all channels when no channel is chosen", async () => {
+        for (const query of [{ days: "7" }, { days: "30", platform: "unknown" }, { platform: ["x", "y"] }, undefined]) {
+            let body: any;
+            await getDashboardAnalytics({ user: { _id: "u1" }, query } as any, { json: (value: any) => { body = value; } } as any);
+            assert.strictEqual(body.status, "empty");
+        }
+    });
+
     it("uses the user's own results and never asks without a profile", async () => {
         clearBestTimesCache();
         let calls = 0;
