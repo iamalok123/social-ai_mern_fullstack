@@ -15,7 +15,6 @@ export interface Column {
 }
 
 export interface ColumnMeta {
-    accentColor: string;
-    badgeClass: string;
+    color: string;
     icon: React.ComponentType<{ className?: string }>;
 }

@@ -40,8 +40,8 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     onDeleteIdea,
 }) => {
     return (
-        <div className="flex-1 overflow-x-auto pb-6 custom-scrollbar">
-            <div className="flex h-full gap-6 justify-center items-stretch min-w-210 max-w-7xl mx-auto px-2">
+        <div className="flex flex-1 flex-col overflow-x-auto pb-2">
+            <div className="flex min-w-210 flex-1 items-stretch gap-4">
                 {columns.map((column) => (
                     <KanbanColumn
                         key={column.id}

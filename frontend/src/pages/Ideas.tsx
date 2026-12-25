@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { LightbulbIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
 import {
-    IdeasHeader,
     KanbanBoard,
     AiBrainstormModal,
     IdeaDialogModal,
@@ -11,13 +11,23 @@ import {
     LOCAL_STORAGE_KEY,
 } from "../components/Ideas";
 import type { Idea, Column } from "../components/Ideas";
-import { api, API_PATHS } from "../api/axios";
+import { api, API_PATHS, errorMessage } from "../api/axios";
+import { CREATE_TABS } from "../components/Shell/nav";
+import Button from "../components/ui/Button";
+import PageHeader, { PageBody } from "../components/ui/PageHeader";
+import { LinkTabs } from "../components/ui/Tabs";
+import { useComposer } from "../context/ComposerContext";
 
 export type { Idea, Column };
 export { IdeaDialogModal };
 
+/** Ideas from the server have a database id; new ones have a temporary one */
+const isSaved = (id: string): boolean => /^[0-9a-f]{24}$/i.test(id);
+
 export default function Ideas() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const openComposer = useComposer();
     const { user } = useAuth();
     const userId = user?._id || user?.id;
     const storageKey = `social_ai_ideas_${userId || 'guest'}`;
@@ -78,7 +88,7 @@ export default function Ideas() {
                 }
             } catch (e: any) {
                 if (e?.response?.status !== 401) {
-                    console.warn("Backend ideas fetch failed, keeping local state", e);
+                    toast.error("Your ideas didn't load. This may be an older copy from this device.");
                 }
             }
         };
@@ -102,6 +112,13 @@ export default function Ideas() {
         columnId?: string;
     }>({ open: false });
 
+    // "Idea" in the New menu leads here with a fresh card open
+    useEffect(() => {
+        if (!location.state?.newIdea) return;
+        setActiveModal({ open: true, columnId: "backlog" });
+        navigate(location.pathname, { replace: true });
+    }, [location, navigate]);
+
     // AI Generation Popover Modal State
     const [aiPopoverOpen, setAiPopoverOpen] = useState(false);
 
@@ -121,36 +138,24 @@ export default function Ideas() {
     }, []);
 
     // Handlers
-    const handleSaveIdea = async (savedIdea: Idea) => {
+    /** Returns false when the server did not save it, so that the window can stay open */
+    const handleSaveIdea = async (savedIdea: Idea): Promise<boolean> => {
+        const body = {
+            title: savedIdea.title,
+            description: savedIdea.description,
+            columnId: savedIdea.columnId,
+            images: savedIdea.images,
+            tags: savedIdea.tags,
+        };
         let finalIdea = savedIdea;
-
-        // Try API sync if user is logged in
-        const token = localStorage.getItem("token");
-        if (token) {
-            try {
-                const isMongoId = /^[0-9a-fA-F]{24}$/.test(savedIdea.id);
-                if (isMongoId) {
-                    const { data } = await api.put(API_PATHS.IDEAS.UPDATE(savedIdea.id), {
-                        title: savedIdea.title,
-                        description: savedIdea.description,
-                        columnId: savedIdea.columnId,
-                        images: savedIdea.images,
-                        tags: savedIdea.tags,
-                    });
-                    finalIdea = { ...savedIdea, id: data._id || data.id };
-                } else {
-                    const { data } = await api.post(API_PATHS.IDEAS.CREATE, {
-                        title: savedIdea.title,
-                        description: savedIdea.description,
-                        columnId: savedIdea.columnId,
-                        images: savedIdea.images,
-                        tags: savedIdea.tags,
-                    });
-                    finalIdea = { ...savedIdea, id: data._id || data.id };
-                }
-            } catch (e) {
-                console.warn("API save idea error, using local save", e);
-            }
+        try {
+            const { data } = isSaved(savedIdea.id)
+                ? await api.put(API_PATHS.IDEAS.UPDATE(savedIdea.id), body)
+                : await api.post(API_PATHS.IDEAS.CREATE, body);
+            finalIdea = { ...savedIdea, id: data._id || data.id };
+        } catch (error) {
+            toast.error(errorMessage(error, "The idea could not be saved. Please try again."));
+            return false;
         }
 
         setColumns((prevCols) => {
@@ -170,17 +175,18 @@ export default function Ideas() {
             });
         });
 
-        toast.success(savedIdea.id && !savedIdea.id.startsWith("idea-") ? "Idea saved successfully" : "New idea created");
+        toast.success("Idea saved.");
         setActiveModal({ open: false });
+        return true;
     };
 
     const handleDeleteIdea = async (columnId: string, ideaId: string) => {
-        const token = localStorage.getItem("token");
-        if (token && /^[0-9a-fA-F]{24}$/.test(ideaId)) {
+        if (isSaved(ideaId)) {
             try {
                 await api.delete(API_PATHS.IDEAS.DELETE(ideaId));
-            } catch (e) {
-                console.warn("API delete idea error", e);
+            } catch (error) {
+                toast.error(errorMessage(error, "The idea could not be deleted. Please try again."));
+                return;
             }
         }
 
@@ -285,38 +291,32 @@ export default function Ideas() {
                 tags: idea.tags || [],
             },
         });
-        toast.success("Loaded idea into AI Composer");
     };
 
     const handleSendToScheduler = (idea: Idea) => {
         setActiveDropdownCardId(null);
-        navigate("/schedule", {
-            state: {
-                content: idea.description ? `${idea.title}\n\n${idea.description}` : idea.title,
-                title: idea.title,
-                images: idea.images || [],
-                tags: idea.tags || [],
-            },
+        openComposer({
+            content: idea.description ? `${idea.title}\n\n${idea.description}` : idea.title,
+            mediaUrls: idea.images || [],
+            tags: (idea.tags || []).slice(0, 5),
         });
-        toast.success("Loaded idea into Post Scheduler");
     };
 
-    const totalIdeasCount = columns.reduce((acc, col) => acc + col.ideas.length, 0);
-
     return (
-        <div className="flex flex-col h-full space-y-6">
-            {/* --- Top Action Header Bar --- */}
-            <IdeasHeader
-                totalIdeasCount={totalIdeasCount}
-                onOpenAiBrainstorm={() => setAiPopoverOpen(true)}
-                onNewIdea={() =>
-                    setActiveModal({
-                        open: true,
-                        columnId: columns[0]?.id || "backlog",
-                    })
+        <>
+            <PageHeader
+                icon={LightbulbIcon}
+                color="bg-pop-violet"
+                title="Create"
+                actions={
+                    <>
+                        <Button onClick={() => setAiPopoverOpen(true)}><SparklesIcon className="size-4" aria-hidden="true" />Ideas from AI</Button>
+                        <Button variant="primary" onClick={() => setActiveModal({ open: true, columnId: columns[0]?.id || "backlog" })}>New idea</Button>
+                    </>
                 }
+                tabs={<LinkTabs label="Create" links={CREATE_TABS} />}
             />
-
+            <PageBody className="flex flex-col">
             {/* --- Kanban Board Columns Grid --- */}
             <KanbanBoard
                 columns={columns}
@@ -337,17 +337,23 @@ export default function Ideas() {
                 onDeleteIdea={handleDeleteIdea}
             />
 
+            </PageBody>
+
             {/* --- AI Generation Popover Modal --- */}
-            <AiBrainstormModal
-                isOpen={aiPopoverOpen}
-                onClose={() => setAiPopoverOpen(false)}
-                onSaveIdea={handleSaveIdea}
-            />
+            {aiPopoverOpen && (
+                <AiBrainstormModal
+                    onClose={() => setAiPopoverOpen(false)}
+                    onSave={handleSaveIdea}
+                    onEdit={(idea) => {
+                        setAiPopoverOpen(false);
+                        setActiveModal({ open: true, idea, columnId: idea.columnId });
+                    }}
+                />
+            )}
 
             {/* --- Idea Edit / Create Modal Dialog --- */}
             {activeModal.open && (
                 <IdeaDialogModal
-                    open={activeModal.open}
                     idea={activeModal.idea}
                     columns={columns}
                     defaultColumnId={activeModal.columnId || columns[0].id}
@@ -355,6 +361,6 @@ export default function Ideas() {
                     onSave={handleSaveIdea}
                 />
             )}
-        </div>
+        </>
     );
 }
