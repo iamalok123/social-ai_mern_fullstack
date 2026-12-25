@@ -1,0 +1,159 @@
+/*
+ * One look for the public site (.mkt) and the signed-in app (.app):
+ * colours, the focus outline, the sticker edge and small menus.
+ */
+@import "@fontsource-variable/figtree";
+
+:is(.mkt, .app) {
+    --mkt-ground: #ece6f4;
+    --mkt-canvas: #fcfbfd;
+    --mkt-surface: #ffffff;
+    --mkt-ink: #1f1a24;
+    --mkt-muted: #625a6b;
+    --mkt-line: #e6e1ea;
+    --mkt-outline: #1f1a24;
+    --mkt-accent: #c2323a;
+}
+
+.dark :is(.mkt, .app) {
+    --mkt-ground: #0b090d;
+    --mkt-canvas: #141118;
+    --mkt-surface: #1f1a24;
+    --mkt-ink: #f6f3f8;
+    --mkt-muted: #ada4b8;
+    --mkt-line: #38313f;
+    --mkt-outline: #f6f3f8;
+    --mkt-accent: #ff8a84;
+}
+
+:is(.mkt, .app) :focus-visible {
+    outline: 3px solid var(--mkt-accent);
+    outline-offset: 3px;
+}
+
+/* On coloured panels and the night band the outline follows the text colour. */
+:is(.mkt, .app) .on-pop :focus-visible {
+    outline-color: currentColor;
+}
+
+/* The signature "pressed sticker" edge used by main buttons and the composer. */
+:is(.mkt, .app) .pop-edge {
+    border: 2px solid var(--mkt-outline);
+    box-shadow: 0 4px 0 0 var(--mkt-outline);
+}
+
+:is(.mkt, .app) .pop-press {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+:is(.mkt, .app) .pop-press:hover {
+    transform: translateY(1px);
+    box-shadow: 0 3px 0 0 var(--mkt-outline);
+}
+
+:is(.mkt, .app) .pop-press:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 0 var(--mkt-outline);
+}
+
+:is(.mkt, .app) .marker {
+    background: linear-gradient(var(--color-pop-sun), var(--color-pop-sun)) 0 88% / 100% 34% no-repeat;
+}
+
+.dark :is(.mkt, .app) .marker {
+    background-image: linear-gradient(#8a5a00, #8a5a00);
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.96);
+    }
+}
+
+:is(.mkt, .app) .menu-in {
+    transform-origin: 20% 0;
+    animation: menu-in 0.2s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+:is(.mkt, .app) dialog::backdrop {
+    background: rgb(31 26 36 / 0.5);
+}
+
+/*
+ * Older app components are written with Tailwind's slate, zinc and red colours.
+ * Inside the app those names point at our own neutrals and coral, so every panel matches.
+ */
+.app {
+    --color-slate-50: #f7f5f9;
+    --color-slate-100: #f1eef4;
+    --color-slate-200: #e6e1ea;
+    --color-slate-300: #d3ccd9;
+    --color-slate-400: #756c7f;
+    --color-slate-500: #625a6b;
+    --color-slate-600: #514959;
+    --color-slate-700: #3f3747;
+    --color-slate-800: #2c2633;
+    --color-slate-900: #1f1a24;
+    --color-slate-950: #141118;
+
+    --color-zinc-50: #f6f3f8;
+    --color-zinc-100: #efebf2;
+    --color-zinc-200: #ddd6e3;
+    --color-zinc-300: #c7bfd0;
+    --color-zinc-400: #ada4b8;
+    --color-zinc-500: #978da3;
+    --color-zinc-600: #5d5467;
+    --color-zinc-700: #453d4e;
+    --color-zinc-800: #38313f;
+    --color-zinc-900: #26202c;
+    --color-zinc-950: #1f1a24;
+
+    --color-red-50: #fff0ef;
+    --color-red-100: #ffe1de;
+    --color-red-200: #ffc9c4;
+    --color-red-300: #ffaaa3;
+    --color-red-400: #ff8a84;
+    --color-red-500: #d63c43;
+    --color-red-600: #c2323a;
+    --color-red-700: #9f262e;
+    --color-red-800: #84242b;
+    --color-red-900: #6b2127;
+    --color-red-950: #3a1a20;
+
+    --color-orange-50: var(--color-red-50);
+    --color-orange-100: var(--color-red-100);
+    --color-orange-200: var(--color-red-200);
+    --color-orange-300: var(--color-red-300);
+    --color-orange-400: var(--color-red-400);
+    --color-orange-500: var(--color-red-500);
+    --color-orange-600: var(--color-red-600);
+    --color-orange-700: var(--color-red-700);
+    --color-orange-900: var(--color-red-900);
+    --color-orange-950: var(--color-red-950);
+}
+
+.app ::-webkit-scrollbar-thumb {
+    background: var(--mkt-line);
+}
+
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+}
+
+.app .panel-in {
+    animation: panel-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app *,
+    .app *::before,
+    .app *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition: none !important;
+    }
+}

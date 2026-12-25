@@ -31,7 +31,7 @@ export default defineConfig([
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{
-          regex: '^(\\.\\./)+(pages/(?!(Home|Feature|Channel|Pricing|NotFound)Page)|api/|hooks/(?!usePageMeta)|components/(?!Media/|ThemeToggle)|utils/(?!schedulerUtils))',
+          regex: '^(\\.\\./)+(pages/(?!(Home|Feature|Channel|Pricing|NotFound)Page)|api/|hooks/(?!usePageMeta)|components/(?!Media/)|utils/(?!schedulerUtils))',
           message: 'Keep the marketing site separate from the signed-in app.',
         }],
       }],

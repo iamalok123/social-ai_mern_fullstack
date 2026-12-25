@@ -1,6 +1,7 @@
 @import "@fontsource-variable/outfit";
 @import "@fontsource-variable/urbanist";
 @import "tailwindcss";
+@import "./theme.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -11,7 +12,7 @@
     --font-serif: "Urbanist Variable", "Urbanist", sans-serif;
     --font-body: "Figtree Variable", "Outfit Variable", sans-serif;
 
-    /* Marketing pop palette. Dark "night" text passes AA on every one of these. */
+    /* Pop palette. Dark "night" text passes AA on every one of these. */
     --color-night: #1f1a24;
     --color-paper: #f6f3f8;
     --color-pop-coral: #ff9d92;
@@ -23,9 +24,11 @@
     --color-brand: #f15757;
 }
 
-/* Theme-aware marketing tokens; values are set on .mkt in marketing.css */
+/* Theme-aware tokens; values are set on .mkt and .app in theme.css */
 @theme inline {
+    --color-ground: var(--mkt-ground);
     --color-canvas: var(--mkt-canvas);
+    --color-past: color-mix(in oklab, var(--mkt-canvas), var(--mkt-ink) 5%);
     --color-surface: var(--mkt-surface);
     --color-ink: var(--mkt-ink);
     --color-muted: var(--mkt-muted);
@@ -44,7 +47,7 @@ html {
 
 html.dark {
     color-scheme: dark;
-    background-color: #000000;
+    background-color: #141118;
 }
 
 body {
@@ -57,7 +60,7 @@ body {
 }
 
 html.dark body {
-    background-color: #000000;
+    background-color: #141118;
     color: #ffffff;
 }
 
