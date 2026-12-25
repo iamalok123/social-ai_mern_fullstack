@@ -131,7 +131,14 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 
 if (process.env.NODE_ENV !== "test") {
     // Bind HTTP server immediately so Render/cloud health probes succeed without waiting on DB cold-start
-    const server = app.listen(port, () => {
+    const server = app.listen(port, (error?: Error & { code?: string }) => {
+        // Express reports a failed start here too, for example when another program uses the port
+        if (error) {
+            console.error(error.code === "EADDRINUSE"
+                ? `Port ${port} is already used by another program. Stop that program or set another PORT, then start again.`
+                : `The server could not start: ${error.message}`);
+            process.exit(1);
+        }
         console.log(`Server is running at http://localhost:${port}`);
     });
 
