@@ -1,193 +1,170 @@
-import {
-    ActivityIcon,
-    CheckCircleIcon,
-    ClockIcon,
-    SendIcon,
-    Share2Icon,
-    TrendingUpIcon,
-    SparklesIcon,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, CalendarCheck, Check, Flame, House, PartyPopper, Plus, Sparkles, TriangleAlert } from "lucide-react";
 import { api, API_PATHS } from "../api/axios";
-import AnalyticsOverview from "../components/Dashboard/AnalyticsOverview";
+import { useAppData } from "../context/AppDataContext";
+import { useAuth } from "../context/AuthContext";
+import { useComposer } from "../context/ComposerContext";
+import MetricTiles from "../components/Dashboard/MetricTiles";
+import { useAnalytics } from "../components/Dashboard/useAnalytics";
+import GoalRing from "../components/Dashboard/GoalRing";
+import Button from "../components/ui/Button";
+import EmptyState from "../components/ui/EmptyState";
+import NetworkIcon from "../components/ui/NetworkIcon";
+import PageHeader, { PageBody } from "../components/ui/PageHeader";
+import { PANEL } from "../components/ui/styles";
+import { addDays, dayKey, dayTitle, formatTime, freeSlots, groupByDay, PUBLISH_VIEWS, weekProgress, weekStreak } from "../utils/postUtils";
 
-interface DashboardPost {
-    _id: string;
-    content: string;
-    platforms?: string[];
-    scheduledFor: string;
-    status: "draft" | "scheduled" | "publishing" | "published" | "failed" | "partially_published";
-    createdAt?: string;
-}
+const DAYS_AHEAD = 5;
 
-export const Dashboard = () => {
-    const [stats, setStats] = useState({ scheduled: 0, published: 0, connectedAccounts: 0 });
-    const [activities, setActivities] = useState<any[]>([]);
+const greeting = (hour: number) => (hour < 5 ? "Still up" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+
+export default function Dashboard() {
+    const { user } = useAuth();
+    const { posts, postsState, refreshPosts, accounts, accountsState, times, profile, profileState } = useAppData();
+    const openComposer = useComposer();
+    const { summary, loading, message } = useAnalytics(7);
+    const [activity, setActivity] = useState<any[]>([]);
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
-            try {
-                const [postsRes, accountsRes, activityRes] = await Promise.all([
-                    api.get(API_PATHS.POSTS.GET_ALL),
-                    api.get(API_PATHS.ACCOUNTS.GET_ALL),
-                    api.get(API_PATHS.ACTIVITY.GET_ALL),
-                ]);
-                const rawPosts: DashboardPost[] = Array.isArray(postsRes.data)
-                    ? postsRes.data
-                    : Array.isArray(postsRes.data?.data)
-                    ? postsRes.data.data
-                    : [];
-                const accounts = Array.isArray(accountsRes.data) ? accountsRes.data : [];
-                const activityList = Array.isArray(activityRes.data) ? activityRes.data : [];
-
-                setStats({
-                    scheduled: rawPosts.filter((p) => p.status === "scheduled").length,
-                    published: rawPosts.filter((p) => p.status === "published").length,
-                    connectedAccounts: accounts.filter((a: any) => a.status === "connected").length,
-                });
-                setActivities(activityList);
-            } catch (error: any) {
-                if (error?.response?.status !== 401) {
-                    console.error("Error fetching dashboard data", error);
-                }
-            }
-        };
-        fetchDashboardData();
+        api.get(API_PATHS.ACTIVITY.GET_ALL).then(({ data }) => setActivity(Array.isArray(data) ? data : [])).catch(() => setActivity([]));
     }, []);
 
-    const statCards = [
-        {
-            label: "Scheduled Posts",
-            value: stats.scheduled,
-            icon: ClockIcon,
-            trend: "Upcoming Queue",
-            color: "text-amber-500 dark:text-amber-400",
-            bg: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20",
-        },
-        {
-            label: "Published Posts",
-            value: stats.published,
-            icon: CheckCircleIcon,
-            trend: "All Time",
-            color: "text-emerald-500 dark:text-emerald-400",
-            bg: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20",
-        },
-        {
-            label: "Connected Accounts",
-            value: stats.connectedAccounts,
-            icon: Share2Icon,
-            trend: "Active",
-            color: "text-red-500 dark:text-orange-400",
-            bg: "bg-red-50 dark:bg-orange-500/10 border-red-100 dark:border-orange-500/20",
-        },
-    ];
+    const now = new Date();
+    const { sent, planned } = weekProgress(posts, now);
+    const streak = weekStreak(posts, now);
+    const goal = profile?.weeklyGoal ?? null;
+    const problems = posts.filter(PUBLISH_VIEWS.failed.includes).length;
+    const upcoming = new Map(groupByDay(posts.filter(PUBLISH_VIEWS.queue.includes)).map((group) => [group.key, group.posts]));
+    const noChannels = accountsState === "ready" && accounts.length === 0;
+    const knowsNothing = profileState === "ready" && !profile?.niche && !profile?.about;
 
     return (
-        <div className="space-y-8 max-w-6xl mx-auto">
-            {/* Welcome Bar */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <h2 className="text-2xl font-serif font-medium text-slate-900 dark:text-white">
-                        Welcome to Social AI
-                    </h2>
-                    <p className="text-slate-500 dark:text-zinc-400 text-sm mt-1">
-                        Your results, scheduled queue and recent activity.
-                    </p>
-                </div>
-                <Link
-                    to="/schedule"
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 text-white text-xs font-semibold shadow-xs transition-colors"
-                >
-                    <SparklesIcon className="size-3.5" />
-                    <span>Create New Post</span>
-                </Link>
-            </div>
+        <>
+            <PageHeader icon={House} color="bg-pop-sun" title={`${greeting(now.getHours())}, ${user?.name?.split(" ")[0] ?? "there"}`} actions={<Button variant="primary" className="max-sm:hidden" onClick={() => openComposer()}>New post</Button>} />
+            <PageBody>
+                <div className="mx-auto max-w-6xl space-y-7">
+                    {problems > 0 && (
+                        <Link to="/schedule?view=failed" className="flex items-center gap-3 rounded-2xl border-2 border-night bg-pop-coral px-4 py-3 font-semibold text-night">
+                            <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
+                            {problems === 1 ? "One post needs a look" : `${problems} posts need a look`}
+                            <ArrowRight className="ml-auto size-5" aria-hidden="true" />
+                        </Link>
+                    )}
 
-            {/* Core Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {statCards.map((card) => {
-                    const IconComponent = card.icon;
-                    return (
-                        <div
-                            key={card.label}
-                            className="bg-white dark:bg-zinc-950 relative border border-slate-200 dark:border-zinc-800 rounded-2xl p-5 hover:border-slate-300 dark:hover:border-zinc-700 hover:shadow-md transition-all group"
-                        >
-                            <div className="flex items-center justify-between mb-4">
-                                <div
-                                    className={`size-10 rounded-xl border flex items-center justify-center group-hover:scale-105 transition-transform ${card.bg} ${card.color}`}
-                                >
-                                    <IconComponent className="size-5" />
-                                </div>
-                                <div
-                                    className={`text-xs font-medium flex items-center gap-1 border px-2.5 py-1 rounded-full ${card.bg} ${card.color}`}
-                                >
-                                    <TrendingUpIcon className="size-3" />
-                                    {card.trend}
-                                </div>
+                    {postsState === "loading" && <div className="h-24 animate-pulse rounded-2xl bg-ink/6" role="status" aria-label="Loading posts" />}
+                    {postsState === "error" && (
+                        <EmptyState icon={TriangleAlert} color="bg-pop-coral" title="Your posts didn't load" text="Check your connection and try again.">
+                            <Button onClick={() => refreshPosts()}>Try again</Button>
+                        </EmptyState>
+                    )}
+                    {postsState === "ready" && <div className="grid gap-3 md:grid-cols-3">
+                        <section aria-label="This week" className="flex items-center gap-4 rounded-2xl bg-pop-mint p-4 text-night">
+                            <GoalRing done={sent} planned={planned} goal={goal} />
+                            <div>
+                                <p className="font-sans text-xl font-semibold">{goal ? `${sent} of ${goal} this week` : `${sent} sent this week`}</p>
+                                {goal ? <p className="text-[15px]">{planned > 0 ? `${planned} more planned` : sent >= goal ? "Goal reached" : "Nothing else planned"}</p>
+                                    : <Link to="/settings#goal" className="text-[15px] font-semibold underline underline-offset-2">Set a weekly goal</Link>}
                             </div>
-                            <div className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums tracking-tight">
-                                {card.value}
+                        </section>
+                        <section aria-label="Streak" className="flex items-center gap-4 rounded-2xl bg-pop-sun p-4 text-night">
+                            <Flame className={`size-16 shrink-0 ${streak > 0 ? "fill-brand" : ""}`} strokeWidth={1.5} aria-hidden="true" />
+                            <div>
+                                <p className="font-sans text-xl font-semibold">{streak > 0 ? `${streak}-week streak` : "No streak yet"}</p>
+                                <p className="text-[15px]">{streak > 0 ? "A post every week" : "Publish once this week to start one"}</p>
                             </div>
-                            <p className="text-sm font-medium text-slate-500 dark:text-zinc-400 mt-1">
-                                {card.label}
-                            </p>
+                        </section>
+                        <Link to="/schedule" aria-label="Open the queue" className="flex items-center gap-4 rounded-2xl bg-pop-violet p-4 text-night">
+                            <CalendarCheck className="size-16 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                            <div>
+                                <p className="font-sans text-xl font-semibold">{posts.filter(PUBLISH_VIEWS.queue.includes).length} in the queue</p>
+                                <p className="text-[15px]">{posts.filter(PUBLISH_VIEWS.drafts.includes).length} drafts waiting</p>
+                            </div>
+                        </Link>
+                    </div>}
+
+                    {(noChannels || knowsNothing) && (
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {noChannels && (
+                                <div className={`${PANEL} flex flex-wrap items-center gap-3 p-4`}>
+                                    <div className="flex -space-x-2">{["instagram", "linkedin", "youtube"].map((id) => <NetworkIcon key={id} id={id} className="size-10 rounded-xl" />)}</div>
+                                    <p className="flex-1 font-semibold">Connect your first channel</p>
+                                    <Link to="/accounts" className="rounded-full border-2 border-line px-4 py-1.5 text-[15px] font-semibold hover:border-outline">Connect</Link>
+                                </div>
+                            )}
+                            {knowsNothing && (
+                                <div className={`${PANEL} flex flex-wrap items-center gap-3 p-4`}>
+                                    <span className="flex size-10 items-center justify-center rounded-xl bg-pop-violet text-night"><Sparkles className="size-5" aria-hidden="true" /></span>
+                                    <p className="flex-1 font-semibold">Tell the AI what you make, so it writes like you</p>
+                                    <Link to="/settings" className="rounded-full border-2 border-line px-4 py-1.5 text-[15px] font-semibold hover:border-outline">Answer</Link>
+                                </div>
+                            )}
                         </div>
-                    );
-                })}
-            </div>
+                    )}
 
-            <AnalyticsOverview />
-
-            {/* Activity Feed */}
-            <div className="bg-white dark:bg-zinc-950 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-xs">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/80 dark:border-zinc-800/80">
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Recent Activity</h2>
-                    <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-800">
-                        {activities.length} events
-                    </span>
-                </div>
-
-                {activities.length === 0 ? (
-                    <div className="px-6 py-12 text-center text-slate-400 dark:text-zinc-500">
-                        <div className="size-12 bg-slate-100 dark:bg-zinc-900 rounded-xl flex items-center justify-center mx-auto mb-3 border border-slate-200/60 dark:border-zinc-800">
-                            <ActivityIcon className="size-6 text-slate-400 dark:text-zinc-500" />
+                    {postsState !== "error" && <section aria-labelledby="next-days">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 id="next-days" className="font-sans text-xl font-semibold">Next days</h2>
+                            <Link to="/schedule?layout=calendar" className="flex items-center gap-1 text-[15px] font-semibold text-accent hover:underline">Calendar<ArrowRight className="size-4" aria-hidden="true" /></Link>
                         </div>
-                        <p className="font-medium text-slate-700 dark:text-zinc-300">No activities yet</p>
-                        <p className="text-sm text-slate-400 dark:text-zinc-500 mt-1">
-                            Connect accounts and schedule posts to see events here.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-zinc-800/60">
-                        {activities.map((activity) => (
-                            <div
-                                key={activity._id || activity.id}
-                                className="flex items-start gap-4 px-6 py-4 hover:bg-slate-50/70 dark:hover:bg-zinc-900/50 transition-colors"
-                            >
-                                <div className="size-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-red-50 dark:bg-orange-500/10 text-red-500 dark:text-orange-400 border border-red-100 dark:border-orange-500/20">
-                                    <SendIcon className="size-4" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center justify-between gap-2 mb-1">
-                                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border border-slate-200/60 dark:border-zinc-800">
-                                            Published
-                                        </span>
-                                        <span className="text-xs text-slate-400 dark:text-zinc-500 shrink-0">
-                                            {new Date(activity.createdAt).toLocaleString()}
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-slate-700 dark:text-zinc-300">
-                                        {activity.description}
-                                    </p>
-                                </div>
+                        {postsState === "loading" ? <div className="h-44 animate-pulse rounded-2xl bg-ink/6" role="status" aria-label="Loading posts" /> : (
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                                {Array.from({ length: DAYS_AHEAD }, (_, offset) => {
+                                    const date = addDays(now, offset);
+                                    const list = upcoming.get(dayKey(date)) ?? [];
+                                    const [slot] = freeSlots(date, posts, times, now);
+                                    return (
+                                        <div key={offset} className={`${PANEL} flex flex-col gap-2 p-3`}>
+                                            <h3 className="flex items-baseline justify-between text-[15px] font-semibold">{dayTitle(date, now)}<span className="font-normal text-muted">{date.getDate()}</span></h3>
+                                            {list.slice(0, 2).map((post) => (
+                                                <button key={post._id} type="button" disabled={post.status === "publishing"} onClick={() => openComposer({ post })} className="rounded-xl bg-ink/6 p-2 text-left hover:bg-ink/10">
+                                                    <span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">{formatTime(new Date(post.scheduledFor!))}<span className="ml-auto flex -space-x-1.5">{post.platforms.slice(0, 3).map((id) => <NetworkIcon key={id} id={id} className="size-5 rounded-md" />)}</span></span>
+                                                    <span className="mt-1 line-clamp-2 text-sm text-muted">{post.content || "No text"}</span>
+                                                </button>
+                                            ))}
+                                            {list.length > 2 && <Link to="/schedule" className="text-sm font-semibold text-accent hover:underline">{list.length - 2} more</Link>}
+                                            {slot && (
+                                                <button type="button" onClick={() => openComposer({ date: slot })} className="mt-auto flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:border-outline hover:text-ink">
+                                                    <Plus className="size-4" aria-hidden="true" />{formatTime(slot)}
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
+                        )}
+                    </section>}
+
+                    <section aria-labelledby="results">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 id="results" className="font-sans text-xl font-semibold">Last 7 days</h2>
+                            <Link to="/insights" className="flex items-center gap-1 text-[15px] font-semibold text-accent hover:underline">Insights<ArrowRight className="size-4" aria-hidden="true" /></Link>
+                        </div>
+                        {loading ? <div className="h-28 animate-pulse rounded-2xl bg-ink/6" role="status" aria-label="Loading results" />
+                            : summary?.status === "ok" ? <MetricTiles totals={summary.totals} />
+                            : <p className={`${PANEL} p-5 text-[15px] text-muted`}>{message}</p>}
+                    </section>
+
+                    {activity.length > 0 && (
+                        <section aria-labelledby="activity">
+                            <h2 id="activity" className="mb-3 font-sans text-xl font-semibold">Activity</h2>
+                            <ul className={`${PANEL} divide-y divide-line`}>
+                                {activity.slice(0, 5).map((entry) => {
+                                    const failed = entry.actionType === "POST_FAILED";
+                                    const Icon = failed ? TriangleAlert : entry.actionType === "POST_PUBLISHED" ? Check : PartyPopper;
+                                    return (
+                                        <li key={entry._id} className="flex items-center gap-3 px-4 py-3 text-[15px]">
+                                            <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg text-night ${failed ? "bg-pop-coral" : "bg-pop-mint"}`}><Icon className="size-4" aria-hidden="true" /></span>
+                                            <span className="min-w-0 flex-1 truncate">{entry.description}</span>
+                                            <time dateTime={entry.createdAt} className="shrink-0 text-sm text-muted">{new Date(entry.createdAt).toLocaleDateString([], { month: "short", day: "numeric" })}</time>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </section>
+                    )}
+                </div>
+            </PageBody>
+        </>
     );
-};
-
-export default Dashboard;
+}

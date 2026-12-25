@@ -2,13 +2,21 @@ import { useEffect, useState } from "react"
 import AccountList from "../components/Account/AccountList"
 import { toast } from "sonner"
 import { api, API_PATHS } from "../api/axios"
-import { PLATFORMS } from "../assets/assets"
-import { AlertTriangleIcon, RefreshCwIcon } from "lucide-react"
+import { RefreshCwIcon, Share2Icon } from "lucide-react"
+import Button from "../components/ui/Button"
+import Dialog from "../components/ui/Dialog"
+import EmptyState from "../components/ui/EmptyState"
+import { networkName } from "../components/ui/NetworkIcon"
+import PageHeader, { PageBody } from "../components/ui/PageHeader"
+import { useAppData } from "../context/AppDataContext"
 
 import InstagramConnectModal from "../components/Account/InstagramConnectModal"
 
 const Accounts = () => {
-    const [accounts, setAccounts] = useState<any[]>([])
+    // Shared with the sidebar, which shows the same channels
+    const { accounts, accountsState, setAccounts } = useAppData()
+    const [disconnecting, setDisconnecting] = useState<any | null>(null)
+    const [removing, setRemoving] = useState(false)
     const [connecting, setConnecting] = useState<string | null>(null)
     const [isSyncing, setIsSyncing] = useState<boolean>(false)
     const [showInstagramModal, setShowInstagramModal] = useState<boolean>(false)
@@ -86,68 +94,67 @@ const Accounts = () => {
         await triggerConnect("instagram", loginMethod);
     };
 
-    const handleDisconnect = async (accountId: string) => {
+    const confirmDisconnect = async () => {
+        setRemoving(true)
         try {
-            await api.delete(API_PATHS.ACCOUNTS.DELETE(accountId))
-            toast.success("Account disconnected")
+            await api.delete(API_PATHS.ACCOUNTS.DELETE(disconnecting._id))
+            toast.success("Channel disconnected")
+            setDisconnecting(null)
             await fetchAccounts()
         } catch (error: any) {
-            toast.error(error?.response?.data?.message || error?.message || "Failed to disconnect account")
+            toast.error(error?.response?.data?.message || "The channel could not be disconnected")
+        } finally {
+            setRemoving(false)
         }
     }
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Channels & Accounts</h2>
-                    <p className="text-slate-500 dark:text-zinc-400 text-sm mt-0.5">
-                        Connect your social media accounts to start scheduling posts ({accounts.length} of {PLATFORMS.length} connected)
-                    </p>
+        <>
+            <PageHeader
+                icon={Share2Icon}
+                color="bg-pop-sky"
+                title="Channels"
+                actions={
+                    <Button loading={isSyncing} disabled={connecting !== null} onClick={() => fetchAccounts(true, null, "Channels are up to date.")}>
+                        {!isSyncing && <RefreshCwIcon className="size-4" aria-hidden="true" />}Refresh
+                    </Button>
+                }
+            />
+            <PageBody>
+                <div className="mx-auto max-w-5xl">
+                    {accountsState === "loading" ? (
+                        <div className="h-52 animate-pulse rounded-2xl bg-ink/6" role="status" aria-label="Loading channels" />
+                    ) : accountsState === "error" ? (
+                        <EmptyState icon={Share2Icon} color="bg-pop-coral" title="Your channels didn't load" text="Check your connection and try again.">
+                            <Button onClick={() => fetchAccounts()}>Try again</Button>
+                        </EmptyState>
+                    ) : <AccountList accounts={accounts} connecting={connecting} onConnect={handleConnect} onDisconnect={setDisconnecting} />}
                 </div>
-                <button
-                    onClick={() => fetchAccounts(true, null, "Accounts synced!")}
-                    disabled={isSyncing || connecting !== null}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/80 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                    title="Refresh and sync connected accounts status"
-                >
-                    <RefreshCwIcon className={`size-3.5 ${isSyncing ? "animate-spin text-pink-500" : ""}`} />
-                    <span>{isSyncing ? "Syncing..." : "Sync Accounts"}</span>
-                </button>
-            </div>
+            </PageBody>
 
-            {/* Proactive Disconnected Alert Banner */}
-            {accounts.some((a) => a.status === "disconnected") && (
-                <div className="flex items-start gap-3 p-4 rounded-2xl border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 shadow-xs animate-in fade-in">
-                    <AlertTriangleIcon className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-                            Action Required: Social Account Token Expired
-                        </h4>
-                        <p className="text-xs text-amber-700 dark:text-amber-400/90 mt-0.5 leading-relaxed">
-                            One or more accounts have an expired session or revoked token. Click "Reconnect" below to re-authorize and resume automated post publishing.
-                        </p>
-                    </div>
-                </div>
+            {disconnecting && (
+                <Dialog
+                    title={`Disconnect ${networkName(disconnecting.platform)}?`}
+                    width="max-w-md"
+                    onClose={() => setDisconnecting(null)}
+                    footer={
+                        <>
+                            <Button variant="ghost" onClick={() => setDisconnecting(null)}>Keep it</Button>
+                            <Button variant="danger" loading={removing} onClick={confirmDisconnect}>Disconnect</Button>
+                        </>
+                    }
+                >
+                    <p className="p-5 text-[15px] text-muted">Posts that are scheduled for this channel will not go out. You can connect it again at any time.</p>
+                </Dialog>
             )}
 
-            {/* Channels List with direct Connect & Disconnect buttons */}
-            <AccountList
-                accounts={accounts}
-                connecting={connecting}
-                onConnect={handleConnect}
-                onDisconnect={handleDisconnect}
-            />
-
-            {/* Instagram Connection Choice Modal */}
             <InstagramConnectModal
                 isOpen={showInstagramModal}
                 onClose={() => setShowInstagramModal(false)}
                 onSelectOption={handleInstagramModalSelect}
                 isConnecting={connecting === "instagram"}
             />
-        </div>
+        </>
     )
 }
 
