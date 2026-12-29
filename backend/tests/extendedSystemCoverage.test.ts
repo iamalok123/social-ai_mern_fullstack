@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import "../services/social/index.js";
 import { Idea } from "../models/Idea.js";
 import { User } from "../models/User.js";
+import { Post } from "../models/Post.js";
 import { ActivityLog } from "../models/ActivityLog.js";
 import {
     createIdea,
@@ -17,7 +18,7 @@ import {
     registerUser,
     changePassword,
 } from "../controllers/authController.js";
-import { getActivity } from "../controllers/activityController.js";
+import { getActivity, getPublishHistory } from "../controllers/activityController.js";
 import {
     getAllPlatforms,
     getPlatformById,
@@ -467,6 +468,36 @@ describe("Extended System Coverage & Deep Reliability Suite", () => {
                 assert.strictEqual(responseBody.length, 1);
             } finally {
                 ActivityLog.find = originalFind;
+            }
+        });
+    });
+
+    describe("Publish history", () => {
+        it("lists one date per published post, keeps deleted posts, and only the user's own", async () => {
+            const originals = { logs: ActivityLog.find, posts: Post.find };
+            const filters: any[] = [];
+            (ActivityLog as any).find = (filter: any) => {
+                filters.push(filter);
+                return { sort: () => ({ select: () => ({ lean: async () => [
+                    { relatedPost: "deleted_post", createdAt: new Date("2027-01-01T10:00:00Z") },
+                    { relatedPost: "p1", createdAt: new Date("2027-01-02T10:00:00Z") },
+                    // A later log for the same post, for example an edited YouTube description
+                    { relatedPost: "p1", createdAt: new Date("2027-02-05T10:00:00Z") }
+                ] }) }) };
+            };
+            (Post as any).find = (filter: any) => {
+                filters.push(filter);
+                return { select: () => ({ lean: async () => [{ _id: "old_post", scheduledFor: new Date("2026-12-15T09:00:00Z") }] }) };
+            };
+            let body: any = null;
+            try {
+                await getPublishHistory({ user: { _id: "u1" } } as any, { json: (value: any) => { body = value; } } as any);
+                assert.deepStrictEqual(body.dates.map((date: Date) => date.toISOString().slice(0, 10)), ["2026-12-15", "2027-01-01", "2027-01-02"]);
+                assert.ok(filters.every((filter) => filter.user === "u1"));
+                assert.strictEqual(filters[0].actionType, "POST_PUBLISHED");
+            } finally {
+                ActivityLog.find = originals.logs;
+                Post.find = originals.posts;
             }
         });
     });
