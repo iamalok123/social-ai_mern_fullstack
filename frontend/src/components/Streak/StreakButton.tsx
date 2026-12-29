@@ -19,7 +19,7 @@ export default function StreakButton() {
                 onClick={() => setOpen(true)}
                 aria-label={label}
                 title={label}
-                className={`flex h-10 items-center gap-1.5 rounded-full border-2 px-3 font-semibold tabular-nums transition-colors ${todayDone ? "border-night bg-pop-sun text-night" : "border-line text-ink hover:border-outline"}`}
+                className={`flex h-9 md:h-10 items-center gap-1.5 rounded-full border-2 px-3 font-semibold tabular-nums transition-colors ${todayDone ? "border-night bg-pop-sun text-night" : "border-line text-ink hover:border-outline"}`}
             >
                 <Flame className={`size-5 ${todayDone ? "fill-brand text-brand" : current > 0 ? "text-brand" : "text-muted"}`} aria-hidden="true" />
                 {ready && current}

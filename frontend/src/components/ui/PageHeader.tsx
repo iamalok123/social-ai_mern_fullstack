@@ -23,8 +23,8 @@ export default function PageHeader({ icon: Icon, color, title, actions, tabs, fi
                     </span>
                     {title}
                 </h1>
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <StreakButton />
+                <div className={`flex flex-wrap items-center gap-2.5 ${actions ? "" : "max-md:hidden"}`}>
+                    <div className="max-md:hidden"><StreakButton /></div>
                     {actions}
                 </div>
             </div>

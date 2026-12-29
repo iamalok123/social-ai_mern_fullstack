@@ -5,6 +5,7 @@ import { AppDataProvider } from "../context/AppDataContext";
 import { ComposerProvider } from "../context/ComposerContext";
 import { useAuth } from "../context/AuthContext";
 import MobileBar from "./Shell/MobileBar";
+import StreakButton from "./Streak/StreakButton";
 import Sidebar from "./Shell/Sidebar";
 import { ICON_BUTTON } from "./ui/styles";
 
@@ -35,6 +36,8 @@ export default function Layout() {
                                 <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open menu" className={ICON_BUTTON}><Menu className="size-6" /></button>
                                 <img src="/logo.svg" alt="" className="size-7" />
                                 <span className="font-sans text-lg font-semibold tracking-tight">Social AI</span>
+                                {/* On phones the streak lives here, once, for every page */}
+                                <div className="ml-auto"><StreakButton /></div>
                             </div>
                             {menuOpen && <div className="fixed inset-0 z-20 bg-night/55 md:hidden" onClick={() => setMenuOpen(false)} />}
                             <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
