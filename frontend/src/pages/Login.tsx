@@ -7,7 +7,6 @@ import { useTheme } from "../context/ThemeContext";
 import { api, API_PATHS } from "../api/axios";
 import { usePageMeta } from "../marketing/hooks/usePageMeta";
 import Logo from "../marketing/layout/Logo";
-import MotionToggle from "../marketing/layout/MotionToggle";
 import ThemeButton from "../marketing/layout/ThemeButton";
 import { PostFlowPanel } from "../marketing/visuals/PostFlow";
 import "../marketing/marketing.css";
@@ -45,7 +44,6 @@ export default function Login() {
     const navigate = useNavigate();
     const { login, user } = useAuth();
     const { theme } = useTheme();
-    const [paused, setPaused] = useState(false);
     const busy = loading || googleLoading;
     usePageMeta(
         loginState ? "Log in | Social AI" : "Create your free account | Social AI",
@@ -172,7 +170,7 @@ export default function Login() {
     }, [user, theme]);
 
     return (
-        <div data-motion={paused ? "off" : undefined} className="mkt flex min-h-screen flex-col bg-ground font-body text-ink">
+        <div className="mkt flex min-h-screen flex-col bg-ground font-body text-ink">
             <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-5 pt-5 sm:px-8">
                 <Logo />
                 <ThemeButton />
@@ -274,7 +272,6 @@ export default function Login() {
                     <div className="hidden border-l-2 border-outline lg:block"><PostFlowPanel /></div>
                 </div>
             </main>
-            <div className="hidden lg:block"><MotionToggle paused={paused} onToggle={() => setPaused(!paused)} /></div>
-        </div>
+                    </div>
     );
 }
