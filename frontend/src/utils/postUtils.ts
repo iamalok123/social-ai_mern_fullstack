@@ -126,17 +126,57 @@ export const weekProgress = (posts: Post[], now = new Date()): { sent: number; p
     };
 };
 
-/** Weeks in a row with at least one published post. A week that has only just begun does not break the streak. */
-export const weekStreak = (posts: Post[], now = new Date()): number => {
-    const weeks = new Set(posts.filter((post) => wentOut(post) && post.scheduledFor).map((post) => dayKey(startOfWeek(new Date(post.scheduledFor!)))));
-    let week = startOfWeek(now);
-    if (!weeks.has(dayKey(week))) week = addDays(week, -7);
-    let streak = 0;
-    while (weeks.has(dayKey(week))) {
-        streak++;
-        week = addDays(week, -7);
+export interface StreakStats {
+    /** Days in a row up to today. A day that is not over yet does not break it. */
+    current: number;
+    longest: number;
+    /** Days with at least one published post */
+    total: number;
+    todayDone: boolean;
+    /** Day key to number of published posts */
+    days: Map<string, number>;
+}
+
+/** A daily streak, counted in the user's own time zone. */
+export const streakStats = (dates: Date[], now = new Date()): StreakStats => {
+    const days = new Map<string, number>();
+    for (const date of dates) days.set(dayKey(date), (days.get(dayKey(date)) ?? 0) + 1);
+
+    // Stepping by calendar day keeps month ends, new years, leap days and clock changes right
+    const runEndingOn = (day: Date) => {
+        let length = 0;
+        for (let step = startOfDay(day); days.has(dayKey(step)); step = addDays(step, -1)) length++;
+        return length;
+    };
+    const todayDone = days.has(dayKey(now));
+    let longest = 0;
+    let run = 0;
+    let previous = "";
+    for (const key of [...days.keys()].sort()) {
+        const [year, month, day] = key.split("-").map(Number);
+        run = dayKey(new Date(year, month - 1, day - 1)) === previous ? run + 1 : 1;
+        longest = Math.max(longest, run);
+        previous = key;
     }
-    return streak;
+    return { current: runEndingOn(todayDone ? now : addDays(now, -1)), longest, total: days.size, todayDone, days };
+};
+
+/** The days of a year in columns of one week, Monday first. Cells outside the year are null. */
+export const yearWeeks = (year: number): (Date | null)[][] => {
+    const weeks: (Date | null)[][] = [];
+    for (let monday = startOfWeek(new Date(year, 0, 1)); monday.getFullYear() <= year; monday = addDays(monday, 7)) {
+        weeks.push(Array.from({ length: 7 }, (_, index) => {
+            const day = addDays(monday, index);
+            return day.getFullYear() === year ? day : null;
+        }));
+    }
+    return weeks;
+};
+
+export const sentThisWeek = (dates: Date[], now = new Date()): number => {
+    const from = startOfWeek(now);
+    const to = addDays(from, 7);
+    return dates.filter((date) => date >= from && date < to).length;
 };
 
 /** The same clock time on another day */

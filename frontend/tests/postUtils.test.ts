@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
 import type { Post } from "../src/components/Scheduler/types.ts";
-import { dayKey, freeSlots, groupByDay, monthGrid, moveToDay, nextFreeSlot, startOfWeek, weekProgress, weekStreak } from "../src/utils/postUtils.ts";
+import { dayKey, freeSlots, groupByDay, monthGrid, moveToDay, nextFreeSlot, startOfWeek, weekProgress, streakStats, yearWeeks, sentThisWeek } from "../src/utils/postUtils.ts";
 import { isTooLong, textFor } from "../src/utils/networkRules.ts";
 import { mapLimited, PART_SIZE, splitIntoParts } from "../src/utils/parallel.ts";
 import { validateScheduleRules } from "../src/hooks/useSchedulerValidation.ts";
@@ -65,12 +65,54 @@ describe("Goal and streak", () => {
         assert.deepStrictEqual(weekProgress(posts, now), { sent: 1, planned: 1 });
     });
 
-    it("counts weeks in a row, and an empty current week does not end the streak", () => {
-        const lastWeeks = [post(new Date(2026, 11, 15), "published"), post(new Date(2026, 11, 8), "partially_published")];
-        assert.strictEqual(weekStreak(lastWeeks, now), 2);
-        assert.strictEqual(weekStreak([...lastWeeks, post(new Date(2026, 11, 22), "published")], now), 3);
-        assert.strictEqual(weekStreak([post(new Date(2026, 10, 20), "published")], now), 0);
-        assert.strictEqual(weekStreak([], now), 0);
+});
+
+describe("Daily streak", () => {
+    const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour);
+
+    it("is empty without any post", () => {
+        assert.deepStrictEqual(streakStats([], now), { current: 0, longest: 0, total: 0, todayDone: false, days: new Map() });
+    });
+
+    it("counts days in a row and two posts on one day count once", () => {
+        const stats = streakStats([at(2026, 12, 23), at(2026, 12, 24, 1), at(2026, 12, 24, 23), at(2026, 12, 25, 9)], now);
+        assert.deepStrictEqual([stats.current, stats.longest, stats.total, stats.todayDone], [3, 3, 3, true]);
+        assert.strictEqual(stats.days.get("2026-12-24"), 2);
+    });
+
+    it("keeps the streak while today is still open, and ends it after a missed day", () => {
+        assert.strictEqual(streakStats([at(2026, 12, 23), at(2026, 12, 24)], now).current, 2);
+        assert.strictEqual(streakStats([at(2026, 12, 22), at(2026, 12, 23)], now).current, 0);
+    });
+
+    it("runs on across the new year into January and February", () => {
+        const days = Array.from({ length: 63 }, (_, index) => at(2026, 12, 30 + index));
+        const stats = streakStats(days, at(2027, 3, 2, 8));
+        assert.deepStrictEqual([stats.current, stats.longest], [63, 63]);
+        assert.strictEqual(dayKey(days.at(-1)!), "2027-03-02");
+    });
+
+    it("counts the leap day of 2028", () => {
+        assert.strictEqual(streakStats([at(2028, 2, 28), at(2028, 2, 29), at(2028, 3, 1)], at(2028, 3, 1, 20)).current, 3);
+    });
+
+    it("remembers the longest run after a newer, shorter one", () => {
+        const stats = streakStats([at(2026, 1, 1), at(2026, 1, 2), at(2026, 1, 3), at(2026, 12, 25, 8)], now);
+        assert.deepStrictEqual([stats.current, stats.longest], [1, 3]);
+    });
+
+    it("lays a year out in Monday-first weeks", () => {
+        const weeks = yearWeeks(2027);
+        const all = weeks.flat().filter((day): day is Date => day !== null);
+        assert.strictEqual(all.length, 365);
+        assert.ok(weeks.every((week) => week.length === 7));
+        // 1 January 2027 is a Friday
+        assert.deepStrictEqual(weeks[0].map((day) => day && dayKey(day)).slice(3, 5), [null, "2027-01-01"]);
+        assert.strictEqual(yearWeeks(2028).flat().filter(Boolean).length, 366);
+    });
+
+    it("counts the published posts of this week", () => {
+        assert.strictEqual(sentThisWeek([at(2026, 12, 20), at(2026, 12, 21, 0), at(2026, 12, 25), at(2026, 12, 25), at(2026, 12, 28)], now), 3);
     });
 });
 

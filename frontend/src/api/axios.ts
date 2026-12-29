@@ -59,6 +59,7 @@ export const API_PATHS = {
 
     ACTIVITY: {
         GET_ALL: "/api/activity",
+        HISTORY: "/api/activity/history",
     },
 
     IDEAS: {

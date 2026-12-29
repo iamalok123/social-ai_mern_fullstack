@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import StreakButton from "../Streak/StreakButton";
 
 interface PageHeaderProps {
     icon: LucideIcon;
@@ -22,7 +23,10 @@ export default function PageHeader({ icon: Icon, color, title, actions, tabs, fi
                     </span>
                     {title}
                 </h1>
-                {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <StreakButton />
+                    {actions}
+                </div>
             </div>
             {(tabs || filters) && (
                 <div className="flex flex-wrap items-center justify-between gap-x-6">

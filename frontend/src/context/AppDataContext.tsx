@@ -29,6 +29,10 @@ interface AppData {
     accountsState: LoadState;
     setAccounts: (accounts: any[]) => void;
     times: PostingTimes | null;
+    /** One date for every published post, oldest first. Kept by the server even when a post is deleted. */
+    history: Date[];
+    historyState: LoadState;
+    refreshHistory: () => Promise<void>;
     profile: CreatorProfile | null;
     profileState: LoadState;
     saveProfile: (profile: CreatorProfile) => Promise<void>;
@@ -49,6 +53,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const [accounts, setAccountList] = useState<any[]>([]);
     const [accountsState, setAccountsState] = useState<LoadState>("loading");
     const [times, setTimes] = useState<PostingTimes | null>(null);
+    const [history, setHistory] = useState<Date[]>([]);
+    const [historyState, setHistoryState] = useState<LoadState>("loading");
     const [profile, setProfile] = useState<CreatorProfile | null>(null);
     const [profileState, setProfileState] = useState<LoadState>("loading");
 
@@ -82,6 +88,22 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             .catch(() => setProfileState("error"));
     }, [refreshPosts, setAccounts]);
 
+    const refreshHistory = useCallback(async () => {
+        try {
+            const { data } = await api.get(API_PATHS.ACTIVITY.HISTORY);
+            setHistory((data?.dates ?? []).map((date: string) => new Date(date)));
+            setHistoryState("ready");
+        } catch {
+            setHistoryState((state) => (state === "ready" ? state : "error"));
+        }
+    }, []);
+
+    // Loaded at the start, and again whenever another post has gone out
+    const publishedCount = posts.filter((post) => post.status === "published" || post.status === "partially_published").length;
+    useEffect(() => {
+        void refreshHistory();
+    }, [publishedCount, refreshHistory]);
+
     const busy = posts.some((post) => post.status === "publishing");
     useEffect(() => {
         const refresh = () => {
@@ -114,7 +136,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
     return (
         <AppDataContext.Provider
-            value={{ posts, postsState, refreshPosts, replacePost, removePost, accounts, accountsState, setAccounts, times, profile, profileState, saveProfile, skipQuestions }}
+            value={{ posts, postsState, refreshPosts, replacePost, removePost, accounts, accountsState, setAccounts, times, history, historyState, refreshHistory, profile, profileState, saveProfile, skipQuestions }}
         >
             {children}
         </AppDataContext.Provider>

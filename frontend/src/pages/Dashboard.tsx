@@ -8,12 +8,13 @@ import { useComposer } from "../context/ComposerContext";
 import MetricTiles from "../components/Dashboard/MetricTiles";
 import { useAnalytics } from "../components/Dashboard/useAnalytics";
 import GoalRing from "../components/Dashboard/GoalRing";
+import StreakDialog from "../components/Streak/StreakDialog";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import NetworkIcon from "../components/ui/NetworkIcon";
 import PageHeader, { PageBody } from "../components/ui/PageHeader";
 import { PANEL } from "../components/ui/styles";
-import { addDays, dayKey, dayTitle, formatTime, freeSlots, groupByDay, PUBLISH_VIEWS, weekProgress, weekStreak } from "../utils/postUtils";
+import { addDays, dayKey, dayTitle, formatTime, freeSlots, groupByDay, PUBLISH_VIEWS, sentThisWeek, streakStats, weekProgress } from "../utils/postUtils";
 
 const DAYS_AHEAD = 5;
 
@@ -21,7 +22,7 @@ const greeting = (hour: number) => (hour < 5 ? "Still up" : hour < 12 ? "Good mo
 
 export default function Dashboard() {
     const { user } = useAuth();
-    const { posts, postsState, refreshPosts, accounts, accountsState, times, profile, profileState } = useAppData();
+    const { posts, postsState, refreshPosts, accounts, accountsState, times, history, historyState, profile, profileState } = useAppData();
     const openComposer = useComposer();
     const { summary, loading, message } = useAnalytics(7);
     const [activity, setActivity] = useState<any[]>([]);
@@ -31,8 +32,12 @@ export default function Dashboard() {
     }, []);
 
     const now = new Date();
-    const { sent, planned } = weekProgress(posts, now);
-    const streak = weekStreak(posts, now);
+    const week = weekProgress(posts, now);
+    const planned = week.planned;
+    // The saved history still counts posts that were deleted afterwards
+    const sent = historyState === "ready" ? sentThisWeek(history, now) : week.sent;
+    const { current: streak, todayDone } = streakStats(history, now);
+    const [streakOpen, setStreakOpen] = useState(false);
     const goal = profile?.weeklyGoal ?? null;
     const problems = posts.filter(PUBLISH_VIEWS.failed.includes).length;
     const upcoming = new Map(groupByDay(posts.filter(PUBLISH_VIEWS.queue.includes)).map((group) => [group.key, group.posts]));
@@ -67,13 +72,13 @@ export default function Dashboard() {
                                     : <Link to="/settings#goal" className="text-[15px] font-semibold underline underline-offset-2">Set a weekly goal</Link>}
                             </div>
                         </section>
-                        <section aria-label="Streak" className="flex items-center gap-4 rounded-2xl bg-pop-sun p-4 text-night">
+                        <button type="button" onClick={() => setStreakOpen(true)} className="flex items-center gap-4 rounded-2xl bg-pop-sun p-4 text-left text-night">
                             <Flame className={`size-16 shrink-0 ${streak > 0 ? "fill-brand" : ""}`} strokeWidth={1.5} aria-hidden="true" />
                             <div>
-                                <p className="font-sans text-xl font-semibold">{streak > 0 ? `${streak}-week streak` : "No streak yet"}</p>
-                                <p className="text-[15px]">{streak > 0 ? "A post every week" : "Publish once this week to start one"}</p>
+                                <p className="font-sans text-xl font-semibold">{streak > 0 ? `${streak}-day streak` : "No streak yet"}</p>
+                                <p className="text-[15px]">{todayDone ? "Today is done" : streak > 0 ? "Post today to keep it" : "Publish today to start one"}</p>
                             </div>
-                        </section>
+                        </button>
                         <Link to="/schedule" aria-label="Open the queue" className="flex items-center gap-4 rounded-2xl bg-pop-violet p-4 text-night">
                             <CalendarCheck className="size-16 shrink-0" strokeWidth={1.5} aria-hidden="true" />
                             <div>
@@ -165,6 +170,7 @@ export default function Dashboard() {
                     )}
                 </div>
             </PageBody>
+            {streakOpen && <StreakDialog onClose={() => setStreakOpen(false)} />}
         </>
     );
 }
