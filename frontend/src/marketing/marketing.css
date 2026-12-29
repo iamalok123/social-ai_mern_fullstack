@@ -31,3 +31,29 @@
         transition: none !important;
     }
 }
+
+/* Google's button is a frame it sizes itself. A light colour scheme stops the browser
+   painting a white box behind it in dark mode. Once the frame has replaced Google's
+   placeholder it gets a fixed size, so it cannot be left cut off. */
+.google-button {
+    display: flex;
+    justify-content: center;
+    min-height: 2.75rem;
+}
+.google-button > div {
+    width: 100%;
+    max-width: 25rem;
+}
+.google-button iframe {
+    color-scheme: light;
+}
+.google-button:not(:has([role="button"])) iframe {
+    width: calc(100% + 20px) !important;
+    height: 44px !important;
+}
+
+/* The login picture is square: never let it be taller than the window has room for */
+.login-art .post-flow {
+    margin-inline: auto;
+    max-width: calc(100dvh - 7rem);
+}

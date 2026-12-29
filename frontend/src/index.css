@@ -4,6 +4,8 @@
 @import "./theme.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Short desktop windows, such as a 720p laptop */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 40rem));
 
 @theme {
     --color-bg: #ffffff;

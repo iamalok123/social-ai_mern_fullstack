@@ -22,7 +22,7 @@ const loadGoogleScript = () => {
     document.head.appendChild(script);
 };
 
-const FIELD = "h-13 w-full rounded-2xl border-2 border-outline bg-canvas pl-12 pr-4 text-base text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60";
+const FIELD = "h-13 lg:h-11 short:h-10 w-full rounded-2xl border-2 border-outline bg-canvas pl-12 pr-4 text-base text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60";
 const FIELD_ICON = "pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted";
 const MODES = [
     { login: true, label: "Log in", active: "bg-pop-sky" },
@@ -128,6 +128,8 @@ export default function Login() {
         latestGoogleCallback = handleGoogleCredentialResponse;
         loadGoogleScript();
 
+        let drawnWidth = 0;
+        let observer: ResizeObserver | undefined;
         const setupGoogleBtn = () => {
             if ((window as any).google?.accounts?.id) {
                 if (!isGsiInitialized) {
@@ -144,42 +146,53 @@ export default function Login() {
 
                 const btnContainer = document.getElementById("googleSignInBtn");
                 if (btnContainer) {
+                    drawnWidth = btnContainer.clientWidth;
                     btnContainer.innerHTML = "";
                     (window as any).google.accounts.id.renderButton(btnContainer, {
                         theme: theme === "dark" ? "filled_black" : "outline",
                         size: "large",
-                        width: String(Math.min(400, btnContainer.clientWidth)),
+                        width: String(Math.min(400, drawnWidth)),
+                        logo_alignment: "center",
                         text: "continue_with",
                         shape: "pill",
                     });
+                    // Google draws at a fixed pixel width, so follow the form when it changes
+                    observer ??= new ResizeObserver(() => {
+                        if (btnContainer.clientWidth !== drawnWidth) setupGoogleBtn();
+                    });
+                    observer.observe(btnContainer);
                 }
             }
         };
 
+        let timer: ReturnType<typeof setInterval> | undefined;
         if ((window as any).google?.accounts?.id) {
             setupGoogleBtn();
         } else {
-            const timer = setInterval(() => {
+            timer = setInterval(() => {
                 if ((window as any).google?.accounts?.id) {
                     setupGoogleBtn();
                     clearInterval(timer);
                 }
             }, 300);
-            return () => clearInterval(timer);
         }
+        return () => {
+            clearInterval(timer);
+            observer?.disconnect();
+        };
     }, [user, theme]);
 
     return (
         <div className="mkt flex min-h-screen flex-col bg-ground font-body text-ink">
-            <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-5 pt-5 sm:px-8">
+            <header className="mx-auto flex w-full max-w-[1100px] items-center justify-between px-5 pt-5 sm:px-8 lg:pt-3 short:pt-2">
                 <Logo />
                 <ThemeButton />
             </header>
 
-            <main className="mx-auto flex w-full max-w-[1100px] flex-1 items-center px-4 py-8 sm:px-8">
+            <main className="mx-auto flex w-full max-w-[1100px] flex-1 items-center px-4 py-8 sm:px-8 lg:py-4 short:py-2">
                 <div className="pop-edge mx-auto grid w-full max-w-lg overflow-hidden rounded-3xl bg-surface lg:max-w-none lg:grid-cols-2">
-                    <div className="px-5 py-8 sm:px-10 lg:py-12">
-                        <div role="group" aria-label="Log in or sign up" className="mb-8 grid grid-cols-2 gap-1 rounded-full border-2 border-outline p-1">
+                    <div className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:py-5 short:py-3">
+                        <div role="group" aria-label="Log in or sign up" className="mb-8 lg:mb-4 short:mb-2 grid grid-cols-2 gap-1 rounded-full border-2 border-outline p-1">
                             {MODES.map((mode) => (
                                 <button
                                     key={mode.label}
@@ -187,35 +200,35 @@ export default function Login() {
                                     aria-pressed={mode.login === loginState}
                                     disabled={busy}
                                     onClick={() => setSearchParams(mode.login ? {} : { mode: "signup" }, { replace: true })}
-                                    className={`h-11 rounded-full font-semibold transition-colors ${mode.login === loginState ? `${mode.active} text-night` : "hover:bg-ink/8"}`}
+                                    className={`h-11 lg:h-9 short:h-8 rounded-full font-semibold transition-colors ${mode.login === loginState ? `${mode.active} text-night` : "hover:bg-ink/8"}`}
                                 >
                                     {mode.label}
                                 </button>
                             ))}
                         </div>
 
-                        <h1 className="mb-6 text-center font-sans text-4xl font-semibold tracking-tight">
+                        <h1 className="mb-6 lg:mb-3 short:mb-2 text-center font-sans text-4xl lg:text-3xl short:text-2xl font-semibold tracking-tight">
                             {loginState ? "Welcome back" : "Start for free"}
                         </h1>
 
                         {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
                             <>
                                 <div className="relative flex min-h-11 items-center justify-center">
-                                    <div id="googleSignInBtn" className="flex w-full justify-center" />
+                                    <div id="googleSignInBtn" className="google-button w-full" />
                                     {googleLoading && (
                                         <p role="status" className="absolute inset-0 z-10 flex items-center justify-center bg-surface font-semibold">Signing in with Google...</p>
                                     )}
                                 </div>
-                                <div className="my-6 flex items-center gap-4 text-sm text-muted">
+                                <div className="my-6 lg:my-3 short:my-2 flex items-center gap-4 text-sm text-muted">
                                     <span className="h-0.5 flex-1 bg-line" />or<span className="h-0.5 flex-1 bg-line" />
                                 </div>
                             </>
                         )}
 
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={handleSubmit} className="space-y-4 lg:space-y-2.5 short:space-y-1.5">
                             {!loginState && (
                                 <div>
-                                    <label htmlFor="login-name" className="mb-1.5 block font-semibold">Name</label>
+                                    <label htmlFor="login-name" className="mb-1.5 lg:mb-1 short:mb-0.5 block font-semibold lg:text-sm">Name</label>
                                     <div className="relative">
                                         <User2Icon className={FIELD_ICON} aria-hidden="true" />
                                         <input id="login-name" type="text" required autoComplete="name" disabled={busy} className={FIELD} value={name} onChange={(e) => setName(e.target.value)} />
@@ -223,14 +236,14 @@ export default function Login() {
                                 </div>
                             )}
                             <div>
-                                <label htmlFor="login-email" className="mb-1.5 block font-semibold">Email</label>
+                                <label htmlFor="login-email" className="mb-1.5 lg:mb-1 short:mb-0.5 block font-semibold lg:text-sm">Email</label>
                                 <div className="relative">
                                     <MailIcon className={FIELD_ICON} aria-hidden="true" />
                                     <input id="login-email" type="email" required autoComplete="email" disabled={busy} placeholder="you@company.com" className={FIELD} value={email} onChange={(e) => setEmail(e.target.value)} />
                                 </div>
                             </div>
                             <div>
-                                <label htmlFor="login-password" className="mb-1.5 block font-semibold">Password</label>
+                                <label htmlFor="login-password" className="mb-1.5 lg:mb-1 short:mb-0.5 block font-semibold lg:text-sm">Password</label>
                                 <div className="relative">
                                     <LockIcon className={FIELD_ICON} aria-hidden="true" />
                                     <input
@@ -257,7 +270,7 @@ export default function Login() {
                                 </div>
                             </div>
 
-                            <button type="submit" disabled={busy} className="pop-edge pop-press mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-lg font-semibold text-night disabled:cursor-not-allowed disabled:opacity-60">
+                            <button type="submit" disabled={busy} className="pop-edge pop-press mt-7 lg:mt-4 short:mt-3 flex h-14 lg:h-12 short:h-10 w-full items-center justify-center gap-2 rounded-full bg-brand text-lg font-semibold text-night disabled:cursor-not-allowed disabled:opacity-60">
                                 {loading ? (
                                     loginState ? "Logging in..." : "Creating account..."
                                 ) : (
@@ -269,7 +282,7 @@ export default function Login() {
                         </form>
                     </div>
 
-                    <div className="hidden border-l-2 border-outline lg:block"><PostFlowPanel /></div>
+                    <div className="login-art hidden border-l-2 border-outline lg:block"><PostFlowPanel /></div>
                 </div>
             </main>
                     </div>
